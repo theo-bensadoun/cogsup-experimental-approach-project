@@ -16,40 +16,100 @@ import math
 import config2
 
 
-xpy.control.set_develop_mode(True)
+def initialize_experiment():
+    xpy.control.set_develop_mode(True)
+    exp = xpy.design.Experiment(
+        name=config2.EXPERIMENT_NAME,
+        background_colour=config2.BACKGROUND_COLOUR,
+        foreground_colour=config2.FOREGROUND_COLOUR)
+    exp.data_variable_names = ["response", "correct", "rt_ms"]
+    xpy.control.initialize(exp)
+    return exp
 
-exp = xpy.design.Experiment(name=config2.EXPERIMENT_NAME, background_colour=config2.BACKGROUND_COLOUR, foreground_colour=config2.FOREGROUND_COLOUR)
-xpy.control.initialize(exp)
 
-sample_picture = xpy.stimuli.Picture(str(config2.SAMPLE_IMAGE))
-picture_w, picture_h = sample_picture.surface_size
-picture_diag = math.sqrt(picture_w**2 + picture_h**2)
-screen_h = exp.screen.size[1]
-target_diag = config2.BIG_DIAG * screen_h  # 60% of screen height
-rect_size = int(round(picture_w * target_diag / picture_diag)), int(round(picture_h * target_diag / picture_diag))
-rect = xpy.stimuli.Rectangle(size=rect_size, colour=config2.RECT_COLOUR)
-display = xpy.stimuli.BlankScreen(colour=config2.BACKGROUND_COLOUR)
-rect.plot(display)
+def build_rectangle(image_path, visual_size, screen_h):
+    sample_picture = xpy.stimuli.Picture(str(image_path))
+    picture_w, picture_h = sample_picture.surface_size
+    picture_diag = math.sqrt(picture_w**2 + picture_h**2)
+    target_diag = config2.BIG_DIAG * screen_h if visual_size == "big" else config2.SMALL_DIAG * screen_h
+    rect_size = int(round(picture_w * target_diag / picture_diag)), int(round(picture_h * target_diag / picture_diag))
+    rect = xpy.stimuli.Rectangle(size=rect_size, colour=config2.RECT_COLOUR)
+    return rect
 
-instructions = xpy.stimuli.TextScreen(heading="Single-item size judgment", text="This checks the experiment window.\n\nPress SPACE to continue.")
-fixation = xpy.stimuli.FixCross(size=config2.FIXATION_CROSS_SIZE, line_width=config2.FIXATION_CROSS_LINE_WIDTH, colour=config2.FOREGROUND_COLOUR)
-end_screen = xpy.stimuli.TextScreen(heading="Done", text="Press SPACE to quit.")
 
-for stimulus in (instructions, fixation, display, end_screen):
-    stimulus.preload()
+def build_alternative_trials():
+    """24 rectangle trials: 6 big + 6 small objects, each at both visual sizes,
+    ordered so visual size alternates (big, small, big, small, etc.)
+    """
+    samples = ([(p, "big") for p in config2.SAMPLE_BIG_IMAGES] + [(p, "small") for p in config2.SAMPLE_SMALL_IMAGES])
+    trials = []
+    for image_path, real_world_size in samples:
+        for visual_size in ("big", "small"):
+            trials.append({
+                "image_path": image_path,
+                "visual_size": visual_size,
+                "real_world_size": real_world_size,
+                "congruency": "congruent" if real_world_size == visual_size else "incongruent",
+            })
+    vis_big = [t for t in trials if t["visual_size"] == "big"]
+    vis_small = [t for t in trials if t["visual_size"] == "small"]
+    alternating = []
+    for i in range(12):
+        alternating.append(vis_big[i])
+        alternating.append(vis_small[i])
+    return alternating
 
-xpy.control.start(skip_ready_screen=True)
 
-instructions.present()
-exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 
-fixation.present()
-exp.clock.wait(config2.FIXATION_CROSS_MS)
+def run_trial(exp, trial, fixation, error_feedback, screen_h):
+    fixation.present()
+    exp.clock.wait(config2.FIXATION_CROSS_MS)
 
-display.present()
-exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
+    rect = build_rectangle(trial["image_path"], trial["visual_size"], screen_h)
+    display = xpy.stimuli.BlankScreen(colour=config2.BACKGROUND_COLOUR)
+    rect.plot(display)
+    display.present()
 
-end_screen.present()
-exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
+    key, rt = exp.keyboard.wait(keys=[xpy.misc.constants.K_c, xpy.misc.constants.K_m])
+    response = "big" if key == xpy.misc.constants.K_c else "small"
+    correct = int(response == trial["visual_size"])
 
-xpy.control.end()
+    if correct:
+        exp.screen.clear()
+        exp.screen.update()
+        exp.clock.wait(config2.RIGHT_ANSWER_PAUSE_MS)
+    else:
+        error_feedback.present()
+        exp.clock.wait(config2.WRONG_ANSWER_PAUSE_MS)
+
+    return response, correct, rt
+
+
+def main():
+    exp = initialize_experiment()
+
+    screen_h = exp.screen.size[1]
+
+    instructions = xpy.stimuli.TextScreen(heading="Is the single-item BIG or SMALL on the screen?", text="'c' = big\n'm' = small\n\nPress SPACE to start.")
+    fixation = xpy.stimuli.FixCross(size=config2.FIXATION_CROSS_SIZE, line_width=config2.FIXATION_CROSS_LINE_WIDTH, colour=config2.FOREGROUND_COLOUR)
+    error_feedback = xpy.stimuli.TextLine("Incorrect", text_colour=config2.WRONG_ANSWER_COLOUR)
+    end_screen = xpy.stimuli.TextScreen(heading="Done", text="Press SPACE to quit.")
+
+    xpy.control.start(skip_ready_screen=True)
+
+    instructions.present()
+    exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
+
+    alternative_trials = build_alternative_trials()
+    for trial in alternative_trials:
+        response, correct, rt = run_trial(exp, trial, fixation, error_feedback, screen_h)
+        exp.data.add([response, correct, rt])
+
+    end_screen.present()
+    exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
+
+    xpy.control.end()
+
+
+if __name__ == "__main__":
+    main()
