@@ -1,6 +1,7 @@
 from pathlib import Path
 
 EXPERIMENT_NAME = "Experiment 1a"
+EXPERIMENTS_NAMES = ["Experiment 1a", "Experiment 1b", "Experiment 2"]
 
 BLACK = (0, 0, 0)
 WHITE = (255, 255, 255)

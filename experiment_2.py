@@ -1,0 +1,41 @@
+"""
+Experiment 2 : Single-item familiar-size Stroop (Konkle & Oliva, 2012).
+
+Phases:
+  1) init_alt      : 24 black rectangles, alternating visual size
+  2) init_practice : 48 black rectangles, randomized
+  3) main          : 288 object images
+
+Task: is this item visually big or small on the screen?
+Keys c/m mapped to big/small, counterbalanced by subject number.
+"""
+
+import expyriment as xpy
+
+import config1a
+
+
+xpy.control.set_develop_mode(True)
+
+exp = xpy.design.Experiment(name=config1a.EXPERIMENTS_NAMES[2], background_colour=config1a.BACKGROUND_COLOUR, foreground_colour=config1a.TEXT_COLOUR)
+xpy.control.initialize(exp)
+
+instructions = xpy.stimuli.TextScreen(heading="Single-item size judgment", text="This checks the experiment window.\n\nPress SPACE to continue.")
+fixation = xpy.stimuli.FixCross(size=config1a.CROSS_SIZE, line_width=config1a.LINE_WIDTH_CROSS, colour=config1a.TEXT_COLOUR)
+end_screen = xpy.stimuli.TextScreen(heading="Done", text="Press SPACE to quit.")
+
+for stimulus in (instructions, fixation, end_screen):
+    stimulus.preload()
+
+xpy.control.start(skip_ready_screen=True)
+
+instructions.present()
+exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
+
+fixation.present()
+exp.clock.wait(config1a.FIXATION_CROSS_MS)
+
+end_screen.present()
+exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
+
+xpy.control.end()
