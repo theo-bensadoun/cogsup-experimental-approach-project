@@ -38,3 +38,4 @@ CSV_FILE = PROJECT_DIR/'matched_pairs_1a.csv'
 
 LEFT_POSITION = (-250, 0)
 RIGHT_POSITION = (250, 0)
+CANVAS_SIZE = (600, 300)

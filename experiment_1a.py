@@ -5,7 +5,7 @@ import random
 
 import config1a
 
-xpy.control.set_develop_mode()
+#xpy.control.set_develop_mode()
 
 exp = xpy.design.Experiment(
     name=config1a.EXPERIMENT_NAME,
@@ -37,6 +37,7 @@ print(len(pairs)) #checking how many pairs we loaded (should be 36)
 ############# Initializing the experiment
 
 xpy.control.initialize(exp)
+window_width, window_height = exp.screen.size
 
 fixation_cross = xpy.stimuli.FixCross(size=config1a.CROSS_SIZE, line_width=config1a.LINE_WIDTH_CROSS, colour=config1a.TEXT_COLOUR)
 fixation_cross_screen = xpy.stimuli.BlankScreen(colour=config1a.BACKGROUND_COLOUR)
@@ -68,7 +69,7 @@ exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 fixation_cross_screen.present()
 exp.clock.wait(config1a.FIXATION_CROSS_MS)
 
-# TODO: displaying images
+# TODO: displaying images + resizing them?
 
 ########### Loading the images: retrieving them thanks to the names of the image files in the csv file
 for pair in pairs:
@@ -107,9 +108,21 @@ for pair in pairs:
     print(big_path)
     print(small_path)
 
+    #Displaying the images
+    
+    frame = xpy.stimuli.Canvas(size=(window_width, window_height), colour=config1a.BACKGROUND_COLOUR)
+    left_image.position = config1a.LEFT_POSITION
+    right_image.position = config1a.RIGHT_POSITION
+    left_image.plot(frame)
+    right_image.plot(frame)
+    frame.present()
+    
+    #left_image.present()
+    #right_image.present()
+
 ########## Recording the response of the participant
 
-    response_screen.present()
+    #response_screen.present()
     key, rt = exp.keyboard.wait(
         keys=[xpy.misc.constants.K_c, xpy.misc.constants.K_m]
     )
