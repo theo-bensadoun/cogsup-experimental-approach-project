@@ -57,6 +57,9 @@ end_screen = xpy.stimuli.TextScreen(
     text="Press SPACE to finish experiment.",
 )
 
+for stimulus in (instructions, fixation_cross_screen, response_screen, end_screen):
+    stimulus.preload()
+
 xpy.control.start(skip_ready_screen=True)
 
 instructions.present()
