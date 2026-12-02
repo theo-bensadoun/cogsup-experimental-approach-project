@@ -14,9 +14,11 @@ exp = xpy.design.Experiment(
 )
 
 exp.data_variable_names = [
+    "pair_id"
     "run_type",
     "response",
     "key",
+    "correct?",
     "rt_ms",
 ]
 
@@ -58,7 +60,12 @@ end_screen = xpy.stimuli.TextScreen(
     text="Press SPACE to finish experiment.",
 )
 
-for stimulus in (instructions, fixation_cross_screen, response_screen, end_screen):
+error_feedback_screen = xpy.stimuli.TextScreen(
+    heading="Incorrect!",
+    text="Try again next time"
+    )
+
+for stimulus in (instructions, fixation_cross_screen, response_screen, error_feedback_screen, end_screen):
     stimulus.preload()
 
 xpy.control.start(skip_ready_screen=True)
@@ -73,6 +80,8 @@ exp.clock.wait(config1a.FIXATION_CROSS_MS)
 
 ########### Loading the images: retrieving them thanks to the names of the image files in the csv file
 for pair in pairs:
+
+    pair_id = pair["pair_id"]
 
     # getting the image filenames
     big_filename = pair["big_object"]
@@ -116,9 +125,7 @@ for pair in pairs:
     left_image.plot(frame)
     right_image.plot(frame)
     frame.present()
-    
-    #left_image.present()
-    #right_image.present()
+
 
 ########## Recording the response of the participant
 
@@ -132,9 +139,18 @@ for pair in pairs:
     else:
         response = config1a.M_KEY
 
+    correct = (correct_key == key)
+
+    if key == correct_key:
+        fixation_cross_screen.present()
+        exp.clock.wait(config1a.RIGHT_ANSWER_PAUSE_MS)
+
+    else:
+        error_feedback_screen.present()
+        exp.clock.wait(config1a.WRONG_ANSWER_PAUSE_MS)
     exp.screen.clear()
 
-    exp.data.add(["VOID (will be congruent or incongruent later)", response, key, rt])
+    exp.data.add([pair_id, "VOID (will be congruent or incongruent later)", response, key, correct, rt])
     exp.data.save()
 
 end_screen.present()
