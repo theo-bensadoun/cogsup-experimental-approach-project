@@ -1,4 +1,7 @@
 import expyriment as xpy
+import os
+import csv
+import random
 
 import config1a
 
@@ -16,6 +19,22 @@ exp.data_variable_names = [
     "key",
     "rt_ms",
 ]
+
+########## Reading the csv file
+pairs = []
+
+with open(config1a.CSV_FILE, "r", newline="", encoding="utf-8") as file:
+    reader = csv.DictReader(file)
+
+    for row in reader:
+        pairs.append(row)
+
+random.shuffle(pairs)
+
+print(pairs) #checking the dictionary containing pairs
+print(len(pairs)) #checking how many pairs we loaded (should be 36)
+
+############# Initializing the experiment
 
 xpy.control.initialize(exp)
 
@@ -38,9 +57,6 @@ end_screen = xpy.stimuli.TextScreen(
     text="Press SPACE to finish experiment.",
 )
 
-for stimulus in (instructions, fixation_cross_screen, response_screen, end_screen):
-    stimulus.preload()
-
 xpy.control.start(skip_ready_screen=True)
 
 instructions.present()
@@ -49,22 +65,63 @@ exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 fixation_cross_screen.present()
 exp.clock.wait(config1a.FIXATION_CROSS_MS)
 
-# TODO: putting images
+# TODO: displaying images
 
-response_screen.present()
-key, rt = exp.keyboard.wait(
-    keys=[xpy.misc.constants.K_c, xpy.misc.constants.K_m]
-)
+########### Loading the images: retrieving them thanks to the names of the image files in the csv file
+for pair in pairs:
 
-if key == xpy.misc.constants.K_c:
-    response = config1a.C_KEY
-else:
-    response = config1a.M_KEY
+    # getting the image filenames
+    big_filename = pair["big_object"]
+    small_filename = pair["small_object"]
+
+    # retrieving the ratios
+    big_ratio = float(pair["big_ratio"])
+    small_ratio = float(pair["small_ratio"])
+
+    # retrieving image paths
+    big_path = os.path.join(config1a.BIG_OBJECTS_DIR, big_filename)
+    small_path = os.path.join(config1a.SMALL_OBJECTS_DIR, small_filename)
+    
+    # loading images
+    big_image = xpy.stimuli.Picture(big_path)
+    small_image = xpy.stimuli.Picture(small_path)
+
+    # making sure the biggest image does not always appear on the same side
+    if random.choice([True, False]):
+
+        left_image = big_image
+        right_image = small_image
+
+        correct_key = xpy.misc.constants.K_c
+
+    else:
+
+        left_image = small_image
+        right_image = big_image
+
+        correct_key = xpy.misc.constants.K_m
+
+    print(big_path)
+    print(small_path)
+
+########## Recording the response of the participant
+
+    response_screen.present()
+    key, rt = exp.keyboard.wait(
+        keys=[xpy.misc.constants.K_c, xpy.misc.constants.K_m]
+    )
+
+    if key == xpy.misc.constants.K_c:
+        response = config1a.C_KEY
+    else:
+        response = config1a.M_KEY
+
+    exp.screen.clear()
+
+    exp.data.add(["VOID (will be congruent or incongruent later)", response, key, rt])
+    exp.data.save()
 
 end_screen.present()
 exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
-
-exp.data.add(["VOID (will be congruent or incongruent later)", response, key, rt])
-exp.data.save()
 
 xpy.control.end()
