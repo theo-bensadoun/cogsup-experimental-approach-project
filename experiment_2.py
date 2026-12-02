@@ -22,14 +22,14 @@ def initialize_experiment():
         name=config2.EXPERIMENT_NAME,
         background_colour=config2.BACKGROUND_COLOUR,
         foreground_colour=config2.FOREGROUND_COLOUR)
-    exp.data_variable_names = ["response", "correct", "rt_ms"]
+    exp.data_variable_names = ["trial", "phase", "visual_size", "real_world_size", "congruency", "response", "correct", "rt_ms"]
     xpy.control.initialize(exp)
     return exp
 
 
 def build_rectangle(image_path, visual_size, screen_h):
-    sample_picture = xpy.stimuli.Picture(str(image_path))
-    picture_w, picture_h = sample_picture.surface_size
+    picture = xpy.stimuli.Picture(str(image_path))
+    picture_w, picture_h = picture.surface_size
     picture_diag = math.sqrt(picture_w**2 + picture_h**2)
     target_diag = config2.BIG_DIAG * screen_h if visual_size == "big" else config2.SMALL_DIAG * screen_h
     rect_size = int(round(picture_w * target_diag / picture_diag)), int(round(picture_h * target_diag / picture_diag))
@@ -101,9 +101,9 @@ def main():
     exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 
     alternative_trials = build_alternative_trials()
-    for trial in alternative_trials:
+    for i, trial in enumerate(alternative_trials):
         response, correct, rt = run_trial(exp, trial, fixation, error_feedback, screen_h)
-        exp.data.add([response, correct, rt])
+        exp.data.add([i, "alternative_trials", trial["visual_size"], trial["real_world_size"], trial["congruency"], response, correct, rt])
 
     end_screen.present()
     exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
