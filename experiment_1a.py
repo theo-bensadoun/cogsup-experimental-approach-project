@@ -14,7 +14,7 @@ exp = xpy.design.Experiment(
 )
 
 exp.data_variable_names = [
-    "pair_id"
+    "pair_id",
     "run_type",
     "response",
     "key",
