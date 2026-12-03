@@ -68,7 +68,7 @@ def build_shuffled_trials():
     return trials
 
 
-def run_trial(exp, trial, fixation, error_feedback, screen_h):
+def run_trial(exp, trial, fixation, error_feedback, screen_h, key_big, key_small):
     fixation.present()
     exp.clock.wait(config2.FIXATION_CROSS_MS)
 
@@ -77,8 +77,9 @@ def run_trial(exp, trial, fixation, error_feedback, screen_h):
     rect.plot(display)
     display.present()
 
-    key, rt = exp.keyboard.wait(keys=[xpy.misc.constants.K_c, xpy.misc.constants.K_m])
-    response = "big" if key == xpy.misc.constants.K_c else "small"
+
+    key, rt = exp.keyboard.wait(keys=[key_big, key_small])
+    response = "big" if key == key_big else "small"
     correct = int(response == trial["visual_size"])
 
     if correct:
@@ -97,12 +98,25 @@ def main():
 
     screen_h = exp.screen.size[1]
 
-    instructions = xpy.stimuli.TextScreen(heading="Is the single-item BIG or SMALL on the screen?", text="'c' = big\n'm' = small\n\nPress SPACE to start.")
     fixation = xpy.stimuli.FixCross(size=config2.FIXATION_CROSS_SIZE, line_width=config2.FIXATION_CROSS_LINE_WIDTH, colour=config2.FOREGROUND_COLOUR)
-    error_feedback = xpy.stimuli.TextLine("Incorrect", text_colour=config2.WRONG_ANSWER_COLOUR)
+    error_feedback = xpy.stimuli.TextLine(text="Incorrect", text_colour=config2.WRONG_ANSWER_COLOUR)
     end_screen = xpy.stimuli.TextScreen(heading="Done", text="Press SPACE to quit.")
 
     xpy.control.start(skip_ready_screen=True)
+
+    # Determine key mapping based on subject id
+    subject_id = int(exp.subject)
+    if subject_id % 2 == 0:
+        key_big, key_small = xpy.misc.constants.K_c, xpy.misc.constants.K_m
+        label_big, label_small = "c", "m"
+    else:
+        key_big, key_small = xpy.misc.constants.K_m, xpy.misc.constants.K_c
+        label_big, label_small = "m", "c"
+
+    instructions = xpy.stimuli.TextScreen(
+        heading="Is the single-item BIG or SMALL on the screen?",
+        text=f"'{label_big}' = big\n'{label_small}' = small\n\nPress SPACE to start.",
+    )
 
     # Instructions screen
     instructions.present()
@@ -111,7 +125,7 @@ def main():
     # Block 1 : Alternative rectangles
     alternative_trials = build_alternative_trials()
     for i, trial in enumerate(alternative_trials):
-        response, correct, rt = run_trial(exp, trial, fixation, error_feedback, screen_h)
+        response, correct, rt = run_trial(exp, trial, fixation, error_feedback, screen_h, key_big, key_small)
         exp.data.add([i, "alternative_trials", trial["visual_size"], trial["real_world_size"], trial["congruency"], response, correct, rt])
 
     # Transition screen
@@ -122,7 +136,7 @@ def main():
     # Block 2 : Suffled rectangles
     shuffled_trials = build_shuffled_trials()
     for i, trial in enumerate(shuffled_trials):
-        response, correct, rt = run_trial(exp, trial, fixation, error_feedback, screen_h)
+        response, correct, rt = run_trial(exp, trial, fixation, error_feedback, screen_h, key_big, key_small)
         exp.data.add([i, "shuffled_trials", trial["visual_size"], trial["real_world_size"], trial["congruency"], response, correct, rt])
 
     # End screen
