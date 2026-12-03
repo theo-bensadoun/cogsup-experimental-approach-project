@@ -6,8 +6,6 @@ import math
 
 import config1a
 
-import math
-
 ###### Functions to scale the pictures 
 def scale_picture(picture, target_diagonal):
     width, height = picture.surface_size
@@ -67,9 +65,14 @@ instructions = xpy.stimuli.TextScreen(
     text="Press SPACE to start.",
 )
 
-response_screen = xpy.stimuli.TextScreen(
-    heading="Which of the two items is bigger on the screen?",
-    text="C = left item\nM = right item",
+response_screen_task1 = xpy.stimuli.TextScreen(
+    heading="Task 1: which of the two items is bigger on the screen?",
+    text="C = left item\nM = right item.\n Press SPACE to proceed.",
+)
+
+response_screen_task2 = xpy.stimuli.TextScreen(
+    heading="Task 2: which of the two items is smaller on the screen?",
+    text="C = left item\nM = right item.\n Press SPACE to proceed.",
 )
 
 end_screen = xpy.stimuli.TextScreen(
@@ -79,15 +82,18 @@ end_screen = xpy.stimuli.TextScreen(
 
 error_feedback_screen = xpy.stimuli.TextScreen(
     heading="Incorrect!",
-    text="Which item is bigger ON THE SCREEN?"
+    text="Which item is bigger ON THE SCREEN?\nC = left item\nM = right item."
     )
 
-for stimulus in (instructions, fixation_cross_screen, response_screen, error_feedback_screen, end_screen):
+for stimulus in (instructions, fixation_cross_screen, response_screen_task1, response_screen_task2, error_feedback_screen, end_screen):
     stimulus.preload()
 
 xpy.control.start(skip_ready_screen=True)
 
 instructions.present()
+exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
+
+response_screen_task1.present()
 exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 
 fixation_cross_screen.present()
@@ -133,7 +139,7 @@ for pair in matched_pairs:
             "Proportion:", round(diagonal / window_height, 3)
         )
 
-    #####################""
+    #####################
 
     # making sure the biggest image does not always appear on the same side
     if random.choice([True, False]):
