@@ -32,10 +32,8 @@ ASPECT_RATIO_TOLERANCE = 0.2   # max difference in width/height within a pair
 N_PAIRS_PER_TYPE = 18          # 18 wide pairs + 18 tall pairs = 36 pairs
 
 # File with the matched pairs (created by select_pairs_1a.py)
-MATCHED_PAIRS_FILE = PROJECT_DIR / "matched_pairs_1a.csv"
+MATCHED_PAIRS_CSV_FILE = PROJECT_DIR/'matched_pairs_1a.csv'
 
-CSV_FILE = PROJECT_DIR/'matched_pairs_1a.csv'
-
-LEFT_POSITION = (-250, 0)
-RIGHT_POSITION = (250, 0)
+LEFT_POSITION = (-450, 0)
+RIGHT_POSITION = (450, 0)
 CANVAS_SIZE = (600, 300)

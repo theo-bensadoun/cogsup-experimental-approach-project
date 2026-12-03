@@ -2,8 +2,19 @@ import expyriment as xpy
 import os
 import csv
 import random
+import math
 
 import config1a
+
+import math
+
+###### Functions to scale the pictures 
+def scale_picture(picture, target_diagonal):
+    width, height = picture.surface_size
+    current_diagonal = math.sqrt(width**2 + height**2)
+    scale_factor = target_diagonal / current_diagonal
+    picture.scale(scale_factor)
+    return picture
 
 #xpy.control.set_develop_mode()
 
@@ -23,23 +34,29 @@ exp.data_variable_names = [
 ]
 
 ########## Reading the csv file
-pairs = []
+matched_pairs = []
 
-with open(config1a.CSV_FILE, "r", newline="", encoding="utf-8") as file:
+with open(config1a.MATCHED_PAIRS_CSV_FILE, "r", newline="", encoding="utf-8") as file:
     reader = csv.DictReader(file)
 
     for row in reader:
-        pairs.append(row)
+        matched_pairs.append(row)
 
-random.shuffle(pairs)
+random.shuffle(matched_pairs)
 
-print(pairs) #checking the dictionary containing pairs
-print(len(pairs)) #checking how many pairs we loaded (should be 36)
+print(matched_pairs) #checking the dictionary containing pairs
+print(len(matched_pairs)) #checking how many pairs we loaded (should be 36)
 
 ############# Initializing the experiment
 
 xpy.control.initialize(exp)
+
+###### Scaling the pictures so the diagonal of their bounding box is 35% (small, ~11 deg) or 60% (big, ~18 deg) of screen height
 window_width, window_height = exp.screen.size
+
+small_diagonal = 0.35 * window_height
+big_diagonal = 0.60 * window_height
+##########################
 
 fixation_cross = xpy.stimuli.FixCross(size=config1a.CROSS_SIZE, line_width=config1a.LINE_WIDTH_CROSS, colour=config1a.TEXT_COLOUR)
 fixation_cross_screen = xpy.stimuli.BlankScreen(colour=config1a.BACKGROUND_COLOUR)
@@ -62,7 +79,7 @@ end_screen = xpy.stimuli.TextScreen(
 
 error_feedback_screen = xpy.stimuli.TextScreen(
     heading="Incorrect!",
-    text="Try again next time"
+    text="Which item is bigger ON THE SCREEN?"
     )
 
 for stimulus in (instructions, fixation_cross_screen, response_screen, error_feedback_screen, end_screen):
@@ -79,7 +96,7 @@ exp.clock.wait(config1a.FIXATION_CROSS_MS)
 # TODO: displaying images + resizing them?
 
 ########### Loading the images: retrieving them thanks to the names of the image files in the csv file
-for pair in pairs:
+for pair in matched_pairs:
 
     pair_id = pair["pair_id"]
 
@@ -97,7 +114,26 @@ for pair in pairs:
     
     # loading images
     big_image = xpy.stimuli.Picture(big_path)
+    scale_picture(big_image, big_diagonal)
     small_image = xpy.stimuli.Picture(small_path)
+    scale_picture(small_image, small_diagonal)
+
+    ###################### Debugging: checking that the pictures are rescaled properly
+    for name, picture in [("Big", big_image), ("Small", small_image)]:
+
+        width, height = picture.surface_size
+
+        diagonal = math.sqrt(width**2 + height**2)
+
+        print(
+            name,
+            "Width:", width,
+            "Height:", height,
+            "Diagonal:", round(diagonal, 2),
+            "Proportion:", round(diagonal / window_height, 3)
+        )
+
+    #####################""
 
     # making sure the biggest image does not always appear on the same side
     if random.choice([True, False]):
