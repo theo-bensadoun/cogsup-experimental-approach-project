@@ -6,6 +6,61 @@ import math
 
 import config1a
 
+########## Function to create the 72 trials: 36 congruent and 36 incongruent trials 
+
+def create_trials(matched_pairs):
+    trials = []
+
+    for pair in matched_pairs:
+        congruent_trial = {
+            "pair_id": pair["pair_id"],
+            "big_object": pair["big_object"],
+            "small_object": pair["small_object"],
+            "pair_type": pair["pair_type"],
+            "big_ratio": float(pair["big_ratio"]),
+            "small_ratio": float(pair["small_ratio"]),
+            "task": "bigger",
+            "congruency": "congruent",
+            "big_image_size": big_diagonal,
+            "small_image_size": small_diagonal
+        }
+
+        incongruent_trial = {
+            "pair_id": pair["pair_id"],
+            "big_object": pair["big_object"],
+            "small_object": pair["small_object"],
+            "pair_type": pair["pair_type"],
+            "big_ratio": float(pair["big_ratio"]),
+            "small_ratio": float(pair["small_ratio"]),
+            "task": "bigger",
+            "congruency": "incongruent",
+            "big_image_size": small_diagonal,
+            "small_image_size": big_diagonal
+        }
+
+        trials.append(congruent_trial)
+        trials.append(incongruent_trial)
+
+    random.shuffle(trials)
+
+    ######Debuging: checking the number of congruent and incongruent trials
+    congruent_count = 0
+    incongruent_count = 0
+
+    for trial in trials:
+
+        if trial["congruency"] == "congruent":
+            congruent_count += 1
+
+        elif trial["congruency"] == "incongruent":
+            incongruent_count += 1
+
+    print("Congruent trials:", congruent_count)
+    print("Incongruent trials:", incongruent_count)
+    print("Total trials:", len(trials))
+    ########### End of debugging
+    return trials
+
 ###### Functions to scale the pictures 
 def scale_picture(picture, target_diagonal):
     width, height = picture.surface_size
@@ -24,7 +79,8 @@ exp = xpy.design.Experiment(
 
 exp.data_variable_names = [
     "pair_id",
-    "run_type",
+    "task"
+    "congruency",
     "response",
     "key",
     "correct?",
@@ -40,7 +96,7 @@ with open(config1a.MATCHED_PAIRS_CSV_FILE, "r", newline="", encoding="utf-8") as
     for row in reader:
         matched_pairs.append(row)
 
-random.shuffle(matched_pairs)
+#random.shuffle(matched_pairs)
 
 print(matched_pairs) #checking the dictionary containing pairs
 print(len(matched_pairs)) #checking how many pairs we loaded (should be 36)
@@ -55,6 +111,11 @@ window_width, window_height = exp.screen.size
 small_diagonal = 0.35 * window_height
 big_diagonal = 0.60 * window_height
 ##########################
+
+############## Creation of the trials
+bigger_trials = create_trials(matched_pairs)
+
+print("Number of trials:", len(bigger_trials)) #Debugging: checking the number of trials (should be 72)
 
 fixation_cross = xpy.stimuli.FixCross(size=config1a.CROSS_SIZE, line_width=config1a.LINE_WIDTH_CROSS, colour=config1a.TEXT_COLOUR)
 fixation_cross_screen = xpy.stimuli.BlankScreen(colour=config1a.BACKGROUND_COLOUR)
@@ -99,20 +160,23 @@ exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 fixation_cross_screen.present()
 exp.clock.wait(config1a.FIXATION_CROSS_MS)
 
-# TODO: displaying images + resizing them?
+# TODO: implementing the counterbalancing/control of side of correct answer + the second task ("which item is smaller on the screen") + pseudo-paired pairs
 
-########### Loading the images: retrieving them thanks to the names of the image files in the csv file
-for pair in matched_pairs:
+task = "bigger?"
 
-    pair_id = pair["pair_id"]
+for trial in bigger_trials:
+
+    pair_id = trial["pair_id"]
 
     # getting the image filenames
-    big_filename = pair["big_object"]
-    small_filename = pair["small_object"]
+    big_filename = trial["big_object"]
+    small_filename = trial["small_object"]
 
     # retrieving the ratios
-    big_ratio = float(pair["big_ratio"])
-    small_ratio = float(pair["small_ratio"])
+    big_ratio = trial["big_ratio"]
+    small_ratio = trial["small_ratio"]
+
+    congruency = trial["congruency"]
 
     # retrieving image paths
     big_path = os.path.join(config1a.BIG_OBJECTS_DIR, big_filename)
@@ -120,9 +184,11 @@ for pair in matched_pairs:
     
     # loading images
     big_image = xpy.stimuli.Picture(big_path)
-    scale_picture(big_image, big_diagonal)
+    #scale_picture(big_image, big_diagonal)
+    scale_picture(big_image, trial["big_image_size"])
     small_image = xpy.stimuli.Picture(small_path)
-    scale_picture(small_image, small_diagonal)
+    #scale_picture(small_image, small_diagonal)
+    scale_picture(small_image, trial["small_image_size"])
 
     ###################### Debugging: checking that the pictures are rescaled properly
     for name, picture in [("Big", big_image), ("Small", small_image)]:
@@ -139,7 +205,9 @@ for pair in matched_pairs:
             "Proportion:", round(diagonal / window_height, 3)
         )
 
-    #####################
+    print("Pair:", pair_id)
+    print("Congruency:", congruency)
+    ##################### end of debugging
 
     # making sure the biggest image does not always appear on the same side
     if random.choice([True, False]):
@@ -147,13 +215,34 @@ for pair in matched_pairs:
         left_image = big_image
         right_image = small_image
 
-        correct_key = xpy.misc.constants.K_c
+        #correct_key = xpy.misc.constants.K_c
 
     else:
 
         left_image = small_image
         right_image = big_image
 
+        #correct_key = xpy.misc.constants.K_m
+
+    #determining the position of the bigger object on the screen
+
+    if congruency == "congruent":
+        if left_image == big_image:
+            bigger_picture_position = "left"
+        else:
+            bigger_picture_position = "right"
+
+    else:
+        if left_image == small_image:
+            bigger_picture_position = "left"
+        else:
+            bigger_picture_position = "right"
+
+    #determining the correct response
+
+    if bigger_picture_position == "left":
+        correct_key = xpy.misc.constants.K_c
+    else:
         correct_key = xpy.misc.constants.K_m
 
     print(big_path)
@@ -167,7 +256,6 @@ for pair in matched_pairs:
     left_image.plot(frame)
     right_image.plot(frame)
     frame.present()
-
 
 ########## Recording the response of the participant
 
@@ -192,7 +280,7 @@ for pair in matched_pairs:
         exp.clock.wait(config1a.WRONG_ANSWER_PAUSE_MS)
     exp.screen.clear()
 
-    exp.data.add([pair_id, "VOID (will be congruent or incongruent later)", response, key, correct, rt])
+    exp.data.add([pair_id, task, congruency, response, key, correct, rt])
     exp.data.save()
 
 end_screen.present()
