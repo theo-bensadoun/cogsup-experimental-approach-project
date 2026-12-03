@@ -1,7 +1,7 @@
 """
 Experiment 2 : Single-item familiar-size Stroop (Konkle & Oliva, 2012).
 
-Phases:
+blocks:
   1) init_alt      : 24 black rectangles, alternating visual size
   2) init_practice : 48 black rectangles, randomized
   3) main          : 288 object images
@@ -12,6 +12,7 @@ Keys c/m mapped to big/small, counterbalanced by subject number.
 
 import expyriment as xpy
 import math
+import random
 
 import config2
 
@@ -22,7 +23,7 @@ def initialize_experiment():
         name=config2.EXPERIMENT_NAME,
         background_colour=config2.BACKGROUND_COLOUR,
         foreground_colour=config2.FOREGROUND_COLOUR)
-    exp.data_variable_names = ["trial", "phase", "visual_size", "real_world_size", "congruency", "response", "correct", "rt_ms"]
+    exp.data_variable_names = ["trial", "block", "visual_size", "real_world_size", "congruency", "response", "correct", "rt_ms"]
     xpy.control.initialize(exp)
     return exp
 
@@ -59,6 +60,12 @@ def build_alternative_trials():
         alternating.append(vis_small[i])
     return alternating
 
+
+def build_shuffled_trials():
+    """Same 24(*2) rectangle trials as build_alternative_trials, but in random order."""
+    trials = build_alternative_trials() + build_alternative_trials()
+    random.shuffle(trials)
+    return trials
 
 
 def run_trial(exp, trial, fixation, error_feedback, screen_h):
@@ -97,14 +104,28 @@ def main():
 
     xpy.control.start(skip_ready_screen=True)
 
+    # Instructions screen
     instructions.present()
     exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 
+    # Block 1 : Alternative rectangles
     alternative_trials = build_alternative_trials()
     for i, trial in enumerate(alternative_trials):
         response, correct, rt = run_trial(exp, trial, fixation, error_feedback, screen_h)
         exp.data.add([i, "alternative_trials", trial["visual_size"], trial["real_world_size"], trial["congruency"], response, correct, rt])
 
+    # Transition screen
+    transition_screen = xpy.stimuli.TextScreen(heading="Block 2", text="Press SPACE to continue.")
+    transition_screen.present()
+    exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
+
+    # Block 2 : Suffled rectangles
+    shuffled_trials = build_shuffled_trials()
+    for i, trial in enumerate(shuffled_trials):
+        response, correct, rt = run_trial(exp, trial, fixation, error_feedback, screen_h)
+        exp.data.add([i, "shuffled_trials", trial["visual_size"], trial["real_world_size"], trial["congruency"], response, correct, rt])
+
+    # End screen
     end_screen.present()
     exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 
