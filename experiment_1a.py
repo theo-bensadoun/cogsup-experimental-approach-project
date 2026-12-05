@@ -12,7 +12,7 @@ def create_trials(matched_pairs):
     trials = []
 
     for pair in matched_pairs:
-        congruent_trial = {
+        congruent_trial_left = {
             "pair_id": pair["pair_id"],
             "big_object": pair["big_object"],
             "small_object": pair["small_object"],
@@ -22,10 +22,25 @@ def create_trials(matched_pairs):
             "task": "bigger",
             "congruency": "congruent",
             "big_image_size": big_diagonal,
-            "small_image_size": small_diagonal
+            "small_image_size": small_diagonal,
+            "side": "left"
         }
 
-        incongruent_trial = {
+        congruent_trial_right = {
+                    "pair_id": pair["pair_id"],
+                    "big_object": pair["big_object"],
+                    "small_object": pair["small_object"],
+                    "pair_type": pair["pair_type"],
+                    "big_ratio": float(pair["big_ratio"]),
+                    "small_ratio": float(pair["small_ratio"]),
+                    "task": "bigger",
+                    "congruency": "congruent",
+                    "big_image_size": big_diagonal,
+                    "small_image_size": small_diagonal,
+                    "side": "right"
+                }
+
+        incongruent_trial_left = {
             "pair_id": pair["pair_id"],
             "big_object": pair["big_object"],
             "small_object": pair["small_object"],
@@ -35,11 +50,28 @@ def create_trials(matched_pairs):
             "task": "bigger",
             "congruency": "incongruent",
             "big_image_size": small_diagonal,
-            "small_image_size": big_diagonal
+            "small_image_size": big_diagonal,
+            "side": "left"
         }
 
-        trials.append(congruent_trial)
-        trials.append(incongruent_trial)
+        incongruent_trial_right = {
+            "pair_id": pair["pair_id"],
+            "big_object": pair["big_object"],
+            "small_object": pair["small_object"],
+            "pair_type": pair["pair_type"],
+            "big_ratio": float(pair["big_ratio"]),
+            "small_ratio": float(pair["small_ratio"]),
+            "task": "bigger",
+            "congruency": "incongruent",
+            "big_image_size": small_diagonal,
+            "small_image_size": big_diagonal,
+            "side": "right"
+        }
+
+        trials.append(congruent_trial_left)
+        trials.append(congruent_trial_right)
+        trials.append(incongruent_trial_left)
+        trials.append(incongruent_trial_right)
 
     random.shuffle(trials)
 
@@ -79,7 +111,7 @@ exp = xpy.design.Experiment(
 
 exp.data_variable_names = [
     "pair_id",
-    "task"
+    "task",
     "congruency",
     "response",
     "key",
@@ -160,7 +192,7 @@ exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 fixation_cross_screen.present()
 exp.clock.wait(config1a.FIXATION_CROSS_MS)
 
-# TODO: implementing the counterbalancing/control of side of correct answer + the second task ("which item is smaller on the screen") + pseudo-paired pairs
+# TODO: implementing the counterbalancing + the second task ("which item is smaller on the screen") + pseudo-paired pairs
 
 task = "bigger?"
 
@@ -176,7 +208,9 @@ for trial in bigger_trials:
     big_ratio = trial["big_ratio"]
     small_ratio = trial["small_ratio"]
 
+    #retrieving the congruency and side where the big image should appear
     congruency = trial["congruency"]
+    side = trial["side"]
 
     # retrieving image paths
     big_path = os.path.join(config1a.BIG_OBJECTS_DIR, big_filename)
@@ -209,31 +243,22 @@ for trial in bigger_trials:
     print("Congruency:", congruency)
     ##################### end of debugging
 
-    # making sure the biggest image does not always appear on the same side
-    if random.choice([True, False]):
-
+    # determining the position of the physically bigger object on the screen
+    if side == "left":
         left_image = big_image
         right_image = small_image
-
-        #correct_key = xpy.misc.constants.K_c
-
-    else:
-
+    elif side == "right":
         left_image = small_image
         right_image = big_image
 
-        #correct_key = xpy.misc.constants.K_m
-
-    #determining the position of the bigger object on the screen
-
+    #determining where the visually bigger object will be on the screen
     if congruency == "congruent":
-        if left_image == big_image:
+        if left_image == big_image: #as it is a congruent trial, the big_image (physically bigger object) is also the biggest object on the screen (visually)
             bigger_picture_position = "left"
         else:
             bigger_picture_position = "right"
-
     else:
-        if left_image == small_image:
+        if left_image == small_image: #in case of an incongruent trial, the physically smallest object is the biggest object on the screen
             bigger_picture_position = "left"
         else:
             bigger_picture_position = "right"
