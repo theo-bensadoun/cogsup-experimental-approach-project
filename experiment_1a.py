@@ -6,11 +6,25 @@ import math
 
 import config1a
 
-########## Function to create the 72 trials: 36 congruent and 36 incongruent trials 
+def create_matched_pairs():
+    matched_pairs = []
 
-def create_trials(matched_pairs, task):
+    #Reading the csv file
+    with open(config1a.MATCHED_PAIRS_CSV_FILE, "r", newline="", encoding="utf-8") as file:
+        reader = csv.DictReader(file)
+
+        for row in reader:
+            matched_pairs.append(row)
+
+    print(matched_pairs) #checking the dictionary containing pairs
+    print(len(matched_pairs)) #checking how many pairs we loaded (should be 36)
+
+    return matched_pairs
+
+def create_trials(matched_pairs, task,big_diagonal, small_diagonal):
+    """288 trials: 36 big + 36 small * 2 visual sizes * 2 repetitions"""
     trials = []
-
+    
     for pair in matched_pairs:
         for repetition in range(2):
 
@@ -99,17 +113,15 @@ def create_trials(matched_pairs, task):
     ########### End of debugging
     return trials
 
-###### Function to scale the pictures 
 def scale_picture(picture, target_diagonal):
+    """scaling the pictures so the diagonal of their bounding box is 35% or 60% of screen height"""
     width, height = picture.surface_size
     current_diagonal = math.sqrt(width**2 + height**2)
     scale_factor = target_diagonal / current_diagonal
     picture.scale(scale_factor)
     return picture
 
-##### Function to run the trials
-def run(trials, exp):
-
+def run(trials, exp, fixation_cross_screen, error_feedback_screen,window_width, window_height):
     for trial in trials:
 
         pair_id = trial["pair_id"]
@@ -134,10 +146,8 @@ def run(trials, exp):
         
         # loading images
         big_image = xpy.stimuli.Picture(big_path)
-        #scale_picture(big_image, big_diagonal)
         scale_picture(big_image, trial["big_image_size"])
         small_image = xpy.stimuli.Picture(small_path)
-        #scale_picture(small_image, small_diagonal)
         scale_picture(small_image, trial["small_image_size"])
 
         ###################### Debugging: checking that the pictures are rescaled properly
@@ -211,8 +221,6 @@ def run(trials, exp):
         frame.present()
 
     ########## Recording the response of the participant
-
-        #response_screen.present()
         key, rt = exp.keyboard.wait(
             keys=[xpy.misc.constants.K_c, xpy.misc.constants.K_m]
         )
@@ -236,115 +244,95 @@ def run(trials, exp):
         exp.data.add([pair_id, task, congruency, response, key, correct, rt, repetition, side, big_ratio, small_ratio])
         exp.data.save()
 
+def initialize_experiment():
+    exp = xpy.design.Experiment(
+        name=config1a.EXPERIMENT_NAME,
+        background_colour=config1a.BACKGROUND_COLOUR,
+        foreground_colour=config1a.TEXT_COLOUR,
+    )   
+    exp.data_variable_names = ["pair_id", "task", "congruency", "response", "key", "correct?", "rt_ms", "repetition", "side", "big_ratio", "small_ratio"]
+    xpy.control.initialize(exp)
 
-exp = xpy.design.Experiment(
-    name=config1a.EXPERIMENT_NAME,
-    background_colour=config1a.BACKGROUND_COLOUR,
-    foreground_colour=config1a.TEXT_COLOUR,
-)
+    return exp
 
-exp.data_variable_names = [
-    "pair_id",
-    "task",
-    "congruency",
-    "response",
-    "key",
-    "correct?",
-    "rt_ms",
-    "repetition",
-    "side",
-    "big_ratio", 
-    "small_ratio"
-]
 
-########## Reading the csv file
-matched_pairs = []
+def main():
+    exp = initialize_experiment()
 
-with open(config1a.MATCHED_PAIRS_CSV_FILE, "r", newline="", encoding="utf-8") as file:
-    reader = csv.DictReader(file)
+    ###### Scaling the pictures so the diagonal of their bounding box is 35% (small, ~11 deg) or 60% (big, ~18 deg) of screen height
+    window_width, window_height = exp.screen.size
+    small_diagonal = 0.35 * window_height
+    big_diagonal = 0.60 * window_height
 
-    for row in reader:
-        matched_pairs.append(row)
+    xpy.control.start(skip_ready_screen=True)
 
-#random.shuffle(matched_pairs)
+    fixation_cross = xpy.stimuli.FixCross(size=config1a.CROSS_SIZE, line_width=config1a.LINE_WIDTH_CROSS, colour=config1a.TEXT_COLOUR)
+    fixation_cross_screen = xpy.stimuli.BlankScreen(colour=config1a.BACKGROUND_COLOUR)
+    fixation_cross.plot(fixation_cross_screen)
 
-print(matched_pairs) #checking the dictionary containing pairs
-print(len(matched_pairs)) #checking how many pairs we loaded (should be 36)
-
-############# Initializing the experiment
-
-xpy.control.initialize(exp)
-
-###### Scaling the pictures so the diagonal of their bounding box is 35% (small, ~11 deg) or 60% (big, ~18 deg) of screen height
-window_width, window_height = exp.screen.size
-
-small_diagonal = 0.35 * window_height
-big_diagonal = 0.60 * window_height
-##########################
-
-############## Creation of the trials
-bigger_trials = create_trials(matched_pairs, task="bigger")
-smaller_trials = create_trials(matched_pairs, task="smaller")
-
-print("Number of trials:", len(bigger_trials)) #Debugging: checking the number of trials (should be 72)
-
-fixation_cross = xpy.stimuli.FixCross(size=config1a.CROSS_SIZE, line_width=config1a.LINE_WIDTH_CROSS, colour=config1a.TEXT_COLOUR)
-fixation_cross_screen = xpy.stimuli.BlankScreen(colour=config1a.BACKGROUND_COLOUR)
-fixation_cross.plot(fixation_cross_screen)
-
-instructions = xpy.stimuli.TextScreen(
-    heading="Experiment 1a",
-    text="Press SPACE to start.",
-)
-
-response_screen_task1 = xpy.stimuli.TextScreen(
-    heading="Task 1: which of the two items is bigger on the screen?",
-    text="C = left item\nM = right item.\n Press SPACE to proceed.",
-)
-
-response_screen_task2 = xpy.stimuli.TextScreen(
-    heading="Task 2: which of the two items is smaller on the screen?",
-    text="C = left item\nM = right item.\n Press SPACE to proceed.",
-)
-
-end_screen = xpy.stimuli.TextScreen(
-    heading="Thank you!",
-    text="Press SPACE to finish experiment.",
-)
-
-error_feedback_screen = xpy.stimuli.TextScreen(
-    heading="Incorrect!",
-    text="Which item is bigger ON THE SCREEN?\nC = left item\nM = right item."
+    instructions = xpy.stimuli.TextScreen(
+        heading="Experiment 1a",
+        text="Press SPACE to start.",
     )
 
-for stimulus in (instructions, fixation_cross_screen, response_screen_task1, response_screen_task2, error_feedback_screen, end_screen):
-    stimulus.preload()
+    response_screen_task1 = xpy.stimuli.TextScreen(
+        heading="Task 1: which of the two items is bigger on the screen?",
+        text="C = left item\nM = right item.\n Press SPACE to proceed.",
+    )
 
-xpy.control.start(skip_ready_screen=True)
+    response_screen_task2 = xpy.stimuli.TextScreen(
+        heading="Task 2: which of the two items is smaller on the screen?",
+        text="C = left item\nM = right item.\n Press SPACE to proceed.",
+    )
 
-instructions.present()
-exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
+    end_screen = xpy.stimuli.TextScreen(
+        heading="Thank you!",
+        text="Press SPACE to finish experiment.",
+    )
 
-# TODO: implementing the counterbalancing + pseudo-paired pairs
-#Task 1: which item is bigger on the screen?
+    error_feedback_screen = xpy.stimuli.TextScreen(
+        heading="Incorrect!",
+        text="Which item is bigger ON THE SCREEN?\nC = left item\nM = right item."
+        )
 
-response_screen_task1.present()
-exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
+    for stimulus in (instructions, fixation_cross_screen, response_screen_task1, response_screen_task2, error_feedback_screen, end_screen):
+        stimulus.preload()
 
-fixation_cross_screen.present()
-exp.clock.wait(config1a.FIXATION_CROSS_MS)
+    ############## Creation of the trials
+    matched_pairs = create_matched_pairs()
+    bigger_trials = create_trials(matched_pairs, task="bigger", big_diagonal=big_diagonal, small_diagonal=small_diagonal)
+    smaller_trials = create_trials(matched_pairs, task="smaller", big_diagonal=big_diagonal, small_diagonal=small_diagonal)
 
-run(bigger_trials, exp)
+    print("Number of trials:", len(bigger_trials)) #Debugging: checking the number of trials (should be 288)
+    print("Number of trials:", len(smaller_trials)) #Debugging: checking the number of trials (should be 288)
 
-response_screen_task2.present()
-exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
+    instructions.present()
+    exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 
-fixation_cross_screen.present()
-exp.clock.wait(config1a.FIXATION_CROSS_MS)
+    # TODO: implementing the counterbalancing + pseudo-paired pairs
+    #Task 1: which item is bigger on the screen?
 
-run(smaller_trials, exp)
+    response_screen_task1.present()
+    exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 
-end_screen.present()
-exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
+    fixation_cross_screen.present()
+    exp.clock.wait(config1a.FIXATION_CROSS_MS)
 
-xpy.control.end()
+    run(bigger_trials, exp, fixation_cross_screen, error_feedback_screen, window_width, window_height)
+
+    #Task 2: which item is smaller on the screen?
+    response_screen_task2.present()
+    exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
+
+    fixation_cross_screen.present()
+    exp.clock.wait(config1a.FIXATION_CROSS_MS)
+
+    run(smaller_trials, exp, fixation_cross_screen, error_feedback_screen,window_width, window_height)
+
+    end_screen.present()
+    exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
+
+    xpy.control.end()
+
+if __name__ == "__main__":
+    main()
