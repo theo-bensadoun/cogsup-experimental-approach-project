@@ -8,7 +8,7 @@ import config1a
 
 ########## Function to create the 72 trials: 36 congruent and 36 incongruent trials 
 
-def create_trials(matched_pairs):
+def create_trials(matched_pairs, task):
     trials = []
 
     for pair in matched_pairs:
@@ -21,7 +21,7 @@ def create_trials(matched_pairs):
                 "pair_type": pair["pair_type"],
                 "big_ratio": float(pair["big_ratio"]),
                 "small_ratio": float(pair["small_ratio"]),
-                "task": "bigger",
+                "task": task,
                 "congruency": "congruent",
                 "big_image_size": big_diagonal,
                 "small_image_size": small_diagonal,
@@ -36,7 +36,7 @@ def create_trials(matched_pairs):
                         "pair_type": pair["pair_type"],
                         "big_ratio": float(pair["big_ratio"]),
                         "small_ratio": float(pair["small_ratio"]),
-                        "task": "bigger",
+                        "task": task,
                         "congruency": "congruent",
                         "big_image_size": big_diagonal,
                         "small_image_size": small_diagonal,
@@ -51,7 +51,7 @@ def create_trials(matched_pairs):
                 "pair_type": pair["pair_type"],
                 "big_ratio": float(pair["big_ratio"]),
                 "small_ratio": float(pair["small_ratio"]),
-                "task": "bigger",
+                "task": task,
                 "congruency": "incongruent",
                 "big_image_size": small_diagonal,
                 "small_image_size": big_diagonal,
@@ -66,7 +66,7 @@ def create_trials(matched_pairs):
                 "pair_type": pair["pair_type"],
                 "big_ratio": float(pair["big_ratio"]),
                 "small_ratio": float(pair["small_ratio"]),
-                "task": "bigger",
+                "task": task,
                 "congruency": "incongruent",
                 "big_image_size": small_diagonal,
                 "small_image_size": big_diagonal,
@@ -99,7 +99,7 @@ def create_trials(matched_pairs):
     ########### End of debugging
     return trials
 
-###### Functions to scale the pictures 
+###### Function to scale the pictures 
 def scale_picture(picture, target_diagonal):
     width, height = picture.surface_size
     current_diagonal = math.sqrt(width**2 + height**2)
@@ -107,7 +107,135 @@ def scale_picture(picture, target_diagonal):
     picture.scale(scale_factor)
     return picture
 
-#xpy.control.set_develop_mode()
+##### Function to run the trials
+def run(trials, exp):
+
+    for trial in trials:
+
+        pair_id = trial["pair_id"]
+
+        # getting the image filenames
+        big_filename = trial["big_object"]
+        small_filename = trial["small_object"]
+
+        # retrieving the ratios
+        big_ratio = trial["big_ratio"]
+        small_ratio = trial["small_ratio"]
+
+        #retrieving the congruency and side where the big image should appear
+        congruency = trial["congruency"]
+        side = trial["side"]
+        repetition = trial["repetition"]
+        task = trial["task"]
+
+        # retrieving image paths
+        big_path = os.path.join(config1a.BIG_OBJECTS_DIR, big_filename)
+        small_path = os.path.join(config1a.SMALL_OBJECTS_DIR, small_filename)
+        
+        # loading images
+        big_image = xpy.stimuli.Picture(big_path)
+        #scale_picture(big_image, big_diagonal)
+        scale_picture(big_image, trial["big_image_size"])
+        small_image = xpy.stimuli.Picture(small_path)
+        #scale_picture(small_image, small_diagonal)
+        scale_picture(small_image, trial["small_image_size"])
+
+        ###################### Debugging: checking that the pictures are rescaled properly
+        for name, picture in [("Big", big_image), ("Small", small_image)]:
+
+            width, height = picture.surface_size
+
+            diagonal = math.sqrt(width**2 + height**2)
+
+            print(
+                name,
+                "Width:", width,
+                "Height:", height,
+                "Diagonal:", round(diagonal, 2),
+                "Proportion:", round(diagonal / window_height, 3)
+            )
+
+        print("Pair:", pair_id)
+        print("Congruency:", congruency)
+        ##################### end of debugging
+
+        # determining the position of the physically bigger object on the screen
+        if side == "left":
+            left_image = big_image
+            right_image = small_image
+        elif side == "right":
+            left_image = small_image
+            right_image = big_image
+
+        #determining where the visually bigger object will be on the screen
+        if task == "bigger":
+            if congruency == "congruent":
+                if left_image == big_image: #as it is a congruent trial, the big_image (physically bigger object) is also the biggest object on the screen (visually)
+                    target_picture_position = "left"
+                else:
+                    target_picture_position = "right"
+            else:
+                if left_image == small_image: #in case of an incongruent trial, the physically smallest object is the biggest object on the screen
+                    target_picture_position = "left"
+                else:
+                    target_picture_position = "right"
+        elif task == "smaller":
+            if congruency == "congruent":
+                if left_image == small_image: 
+                    target_picture_position = "left"
+                else:
+                    target_picture_position = "right"
+            else:
+                if left_image == big_image: #in case of an incongruent trial, the physically smallest object is the biggest object on the screen
+                    target_picture_position = "left"
+                else:
+                    target_picture_position = "right"
+
+        #determining the correct response
+
+        if target_picture_position == "left":
+            correct_key = xpy.misc.constants.K_c
+        else:
+            correct_key = xpy.misc.constants.K_m
+
+        print(big_path)
+        print(small_path)
+
+        #Displaying the images
+        
+        frame = xpy.stimuli.Canvas(size=(window_width, window_height), colour=config1a.BACKGROUND_COLOUR)
+        left_image.position = config1a.LEFT_POSITION
+        right_image.position = config1a.RIGHT_POSITION
+        left_image.plot(frame)
+        right_image.plot(frame)
+        frame.present()
+
+    ########## Recording the response of the participant
+
+        #response_screen.present()
+        key, rt = exp.keyboard.wait(
+            keys=[xpy.misc.constants.K_c, xpy.misc.constants.K_m]
+        )
+
+        if key == xpy.misc.constants.K_c:
+            response = config1a.C_KEY
+        else:
+            response = config1a.M_KEY
+
+        correct = (correct_key == key)
+
+        if key == correct_key:
+            fixation_cross_screen.present()
+            exp.clock.wait(config1a.RIGHT_ANSWER_PAUSE_MS)
+
+        else:
+            error_feedback_screen.present()
+            exp.clock.wait(config1a.WRONG_ANSWER_PAUSE_MS)
+        exp.screen.clear()
+
+        exp.data.add([pair_id, task, congruency, response, key, correct, rt, repetition, side, big_ratio, small_ratio])
+        exp.data.save()
+
 
 exp = xpy.design.Experiment(
     name=config1a.EXPERIMENT_NAME,
@@ -123,7 +251,10 @@ exp.data_variable_names = [
     "key",
     "correct?",
     "rt_ms",
-    "repetition"
+    "repetition",
+    "side",
+    "big_ratio", 
+    "small_ratio"
 ]
 
 ########## Reading the csv file
@@ -152,7 +283,8 @@ big_diagonal = 0.60 * window_height
 ##########################
 
 ############## Creation of the trials
-bigger_trials = create_trials(matched_pairs)
+bigger_trials = create_trials(matched_pairs, task="bigger")
+smaller_trials = create_trials(matched_pairs, task="smaller")
 
 print("Number of trials:", len(bigger_trials)) #Debugging: checking the number of trials (should be 72)
 
@@ -193,128 +325,24 @@ xpy.control.start(skip_ready_screen=True)
 instructions.present()
 exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 
+# TODO: implementing the counterbalancing + pseudo-paired pairs
+#Task 1: which item is bigger on the screen?
+
 response_screen_task1.present()
 exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 
 fixation_cross_screen.present()
 exp.clock.wait(config1a.FIXATION_CROSS_MS)
 
-# TODO: implementing the counterbalancing + the second task ("which item is smaller on the screen") + pseudo-paired pairs
+run(bigger_trials, exp)
 
-task = "bigger?"
+response_screen_task2.present()
+exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 
-for trial in bigger_trials:
+fixation_cross_screen.present()
+exp.clock.wait(config1a.FIXATION_CROSS_MS)
 
-    pair_id = trial["pair_id"]
-
-    # getting the image filenames
-    big_filename = trial["big_object"]
-    small_filename = trial["small_object"]
-
-    # retrieving the ratios
-    big_ratio = trial["big_ratio"]
-    small_ratio = trial["small_ratio"]
-
-    #retrieving the congruency and side where the big image should appear
-    congruency = trial["congruency"]
-    side = trial["side"]
-    repetition = trial["repetition"]
-
-    # retrieving image paths
-    big_path = os.path.join(config1a.BIG_OBJECTS_DIR, big_filename)
-    small_path = os.path.join(config1a.SMALL_OBJECTS_DIR, small_filename)
-    
-    # loading images
-    big_image = xpy.stimuli.Picture(big_path)
-    #scale_picture(big_image, big_diagonal)
-    scale_picture(big_image, trial["big_image_size"])
-    small_image = xpy.stimuli.Picture(small_path)
-    #scale_picture(small_image, small_diagonal)
-    scale_picture(small_image, trial["small_image_size"])
-
-    ###################### Debugging: checking that the pictures are rescaled properly
-    for name, picture in [("Big", big_image), ("Small", small_image)]:
-
-        width, height = picture.surface_size
-
-        diagonal = math.sqrt(width**2 + height**2)
-
-        print(
-            name,
-            "Width:", width,
-            "Height:", height,
-            "Diagonal:", round(diagonal, 2),
-            "Proportion:", round(diagonal / window_height, 3)
-        )
-
-    print("Pair:", pair_id)
-    print("Congruency:", congruency)
-    ##################### end of debugging
-
-    # determining the position of the physically bigger object on the screen
-    if side == "left":
-        left_image = big_image
-        right_image = small_image
-    elif side == "right":
-        left_image = small_image
-        right_image = big_image
-
-    #determining where the visually bigger object will be on the screen
-    if congruency == "congruent":
-        if left_image == big_image: #as it is a congruent trial, the big_image (physically bigger object) is also the biggest object on the screen (visually)
-            bigger_picture_position = "left"
-        else:
-            bigger_picture_position = "right"
-    else:
-        if left_image == small_image: #in case of an incongruent trial, the physically smallest object is the biggest object on the screen
-            bigger_picture_position = "left"
-        else:
-            bigger_picture_position = "right"
-
-    #determining the correct response
-
-    if bigger_picture_position == "left":
-        correct_key = xpy.misc.constants.K_c
-    else:
-        correct_key = xpy.misc.constants.K_m
-
-    print(big_path)
-    print(small_path)
-
-    #Displaying the images
-    
-    frame = xpy.stimuli.Canvas(size=(window_width, window_height), colour=config1a.BACKGROUND_COLOUR)
-    left_image.position = config1a.LEFT_POSITION
-    right_image.position = config1a.RIGHT_POSITION
-    left_image.plot(frame)
-    right_image.plot(frame)
-    frame.present()
-
-########## Recording the response of the participant
-
-    #response_screen.present()
-    key, rt = exp.keyboard.wait(
-        keys=[xpy.misc.constants.K_c, xpy.misc.constants.K_m]
-    )
-
-    if key == xpy.misc.constants.K_c:
-        response = config1a.C_KEY
-    else:
-        response = config1a.M_KEY
-
-    correct = (correct_key == key)
-
-    if key == correct_key:
-        fixation_cross_screen.present()
-        exp.clock.wait(config1a.RIGHT_ANSWER_PAUSE_MS)
-
-    else:
-        error_feedback_screen.present()
-        exp.clock.wait(config1a.WRONG_ANSWER_PAUSE_MS)
-    exp.screen.clear()
-
-    exp.data.add([pair_id, task, congruency, response, key, correct, rt, repetition])
-    exp.data.save()
+run(smaller_trials, exp)
 
 end_screen.present()
 exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
