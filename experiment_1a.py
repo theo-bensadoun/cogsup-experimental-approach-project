@@ -12,66 +12,72 @@ def create_trials(matched_pairs):
     trials = []
 
     for pair in matched_pairs:
-        congruent_trial_left = {
-            "pair_id": pair["pair_id"],
-            "big_object": pair["big_object"],
-            "small_object": pair["small_object"],
-            "pair_type": pair["pair_type"],
-            "big_ratio": float(pair["big_ratio"]),
-            "small_ratio": float(pair["small_ratio"]),
-            "task": "bigger",
-            "congruency": "congruent",
-            "big_image_size": big_diagonal,
-            "small_image_size": small_diagonal,
-            "side": "left"
-        }
+        for repetition in range(2):
 
-        congruent_trial_right = {
-                    "pair_id": pair["pair_id"],
-                    "big_object": pair["big_object"],
-                    "small_object": pair["small_object"],
-                    "pair_type": pair["pair_type"],
-                    "big_ratio": float(pair["big_ratio"]),
-                    "small_ratio": float(pair["small_ratio"]),
-                    "task": "bigger",
-                    "congruency": "congruent",
-                    "big_image_size": big_diagonal,
-                    "small_image_size": small_diagonal,
-                    "side": "right"
-                }
+            congruent_trial_left = {
+                "pair_id": pair["pair_id"],
+                "big_object": pair["big_object"],
+                "small_object": pair["small_object"],
+                "pair_type": pair["pair_type"],
+                "big_ratio": float(pair["big_ratio"]),
+                "small_ratio": float(pair["small_ratio"]),
+                "task": "bigger",
+                "congruency": "congruent",
+                "big_image_size": big_diagonal,
+                "small_image_size": small_diagonal,
+                "side": "left",
+                "repetition": repetition + 1
+            }
 
-        incongruent_trial_left = {
-            "pair_id": pair["pair_id"],
-            "big_object": pair["big_object"],
-            "small_object": pair["small_object"],
-            "pair_type": pair["pair_type"],
-            "big_ratio": float(pair["big_ratio"]),
-            "small_ratio": float(pair["small_ratio"]),
-            "task": "bigger",
-            "congruency": "incongruent",
-            "big_image_size": small_diagonal,
-            "small_image_size": big_diagonal,
-            "side": "left"
-        }
+            congruent_trial_right = {
+                        "pair_id": pair["pair_id"],
+                        "big_object": pair["big_object"],
+                        "small_object": pair["small_object"],
+                        "pair_type": pair["pair_type"],
+                        "big_ratio": float(pair["big_ratio"]),
+                        "small_ratio": float(pair["small_ratio"]),
+                        "task": "bigger",
+                        "congruency": "congruent",
+                        "big_image_size": big_diagonal,
+                        "small_image_size": small_diagonal,
+                        "side": "right",
+                        "repetition": repetition + 1
+                    }
 
-        incongruent_trial_right = {
-            "pair_id": pair["pair_id"],
-            "big_object": pair["big_object"],
-            "small_object": pair["small_object"],
-            "pair_type": pair["pair_type"],
-            "big_ratio": float(pair["big_ratio"]),
-            "small_ratio": float(pair["small_ratio"]),
-            "task": "bigger",
-            "congruency": "incongruent",
-            "big_image_size": small_diagonal,
-            "small_image_size": big_diagonal,
-            "side": "right"
-        }
+            incongruent_trial_left = {
+                "pair_id": pair["pair_id"],
+                "big_object": pair["big_object"],
+                "small_object": pair["small_object"],
+                "pair_type": pair["pair_type"],
+                "big_ratio": float(pair["big_ratio"]),
+                "small_ratio": float(pair["small_ratio"]),
+                "task": "bigger",
+                "congruency": "incongruent",
+                "big_image_size": small_diagonal,
+                "small_image_size": big_diagonal,
+                "side": "left",
+                "repetition": repetition + 1
+            }
 
-        trials.append(congruent_trial_left)
-        trials.append(congruent_trial_right)
-        trials.append(incongruent_trial_left)
-        trials.append(incongruent_trial_right)
+            incongruent_trial_right = {
+                "pair_id": pair["pair_id"],
+                "big_object": pair["big_object"],
+                "small_object": pair["small_object"],
+                "pair_type": pair["pair_type"],
+                "big_ratio": float(pair["big_ratio"]),
+                "small_ratio": float(pair["small_ratio"]),
+                "task": "bigger",
+                "congruency": "incongruent",
+                "big_image_size": small_diagonal,
+                "small_image_size": big_diagonal,
+                "side": "right",
+                "repetition": repetition + 1
+            }
+
+            trials.append(congruent_trial_left)
+            trials.append(congruent_trial_right)
+            trials.append(incongruent_trial_left)
+            trials.append(incongruent_trial_right)
 
     random.shuffle(trials)
 
@@ -117,6 +123,7 @@ exp.data_variable_names = [
     "key",
     "correct?",
     "rt_ms",
+    "repetition"
 ]
 
 ########## Reading the csv file
@@ -211,6 +218,7 @@ for trial in bigger_trials:
     #retrieving the congruency and side where the big image should appear
     congruency = trial["congruency"]
     side = trial["side"]
+    repetition = trial["repetition"]
 
     # retrieving image paths
     big_path = os.path.join(config1a.BIG_OBJECTS_DIR, big_filename)
@@ -305,7 +313,7 @@ for trial in bigger_trials:
         exp.clock.wait(config1a.WRONG_ANSWER_PAUSE_MS)
     exp.screen.clear()
 
-    exp.data.add([pair_id, task, congruency, response, key, correct, rt])
+    exp.data.add([pair_id, task, congruency, response, key, correct, rt, repetition])
     exp.data.save()
 
 end_screen.present()
