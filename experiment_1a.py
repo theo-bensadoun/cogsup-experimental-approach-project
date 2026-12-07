@@ -121,7 +121,7 @@ def scale_picture(picture, target_diagonal):
     picture.scale(scale_factor)
     return picture
 
-def run(trials, exp, fixation_cross_screen, error_feedback_screen,window_width, window_height):
+def run(trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_feedback_screen_smaller, window_width, window_height):
     for trial in trials:
 
         pair_id = trial["pair_id"]
@@ -237,7 +237,10 @@ def run(trials, exp, fixation_cross_screen, error_feedback_screen,window_width, 
             exp.clock.wait(config1a.RIGHT_ANSWER_PAUSE_MS)
 
         else:
-            error_feedback_screen.present()
+            if task == "bigger":
+                error_feedback_screen_bigger.present()
+            else:
+                error_feedback_screen_smaller.present()
             exp.clock.wait(config1a.WRONG_ANSWER_PAUSE_MS)
         exp.screen.clear()
 
@@ -290,12 +293,17 @@ def main():
         text="Press SPACE to finish experiment.",
     )
 
-    error_feedback_screen = xpy.stimuli.TextScreen(
+    error_feedback_screen_bigger = xpy.stimuli.TextScreen(
         heading="Incorrect!",
         text="Which item is bigger ON THE SCREEN?\nC = left item\nM = right item."
-        )
+    )
 
-    for stimulus in (instructions, fixation_cross_screen, response_screen_task1, response_screen_task2, error_feedback_screen, end_screen):
+    error_feedback_screen_smaller = xpy.stimuli.TextScreen(
+        heading="Incorrect!",
+        text="Which item is smaller ON THE SCREEN?\nC = left item\nM = right item."
+    )
+
+    for stimulus in (instructions, fixation_cross_screen, response_screen_task1, response_screen_task2, error_feedback_screen_bigger, error_feedback_screen_smaller, end_screen):
         stimulus.preload()
 
     ############## Creation of the trials
@@ -318,7 +326,7 @@ def main():
     fixation_cross_screen.present()
     exp.clock.wait(config1a.FIXATION_CROSS_MS)
 
-    run(bigger_trials, exp, fixation_cross_screen, error_feedback_screen, window_width, window_height)
+    run(bigger_trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_feedback_screen_smaller, window_width, window_height)
 
     #Task 2: which item is smaller on the screen?
     response_screen_task2.present()
@@ -327,7 +335,7 @@ def main():
     fixation_cross_screen.present()
     exp.clock.wait(config1a.FIXATION_CROSS_MS)
 
-    run(smaller_trials, exp, fixation_cross_screen, error_feedback_screen,window_width, window_height)
+    run(smaller_trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_feedback_screen_smaller, window_width, window_height)
 
     end_screen.present()
     exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
