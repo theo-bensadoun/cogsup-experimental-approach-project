@@ -1,3 +1,13 @@
+# my coding logic is:
+# first group: "big_object" = 48% of the screen, "small_object" = 20%; 
+# - balanced and randomized 1) left-large/right-small and 
+#                           2) "pair_type" = "wide"/"tall"; 
+# - ask which one is large first, then ask which one is small.
+# second group: "big_object" = 20% of the screen, "small_object" = 48%; 
+# - balanced and randomized 1) left-large/right-small and 
+#                           2) "pair_type" = "wide"/"tall"; 
+# - ask which one is large first, then ask which one is small.
+
 import expyriment as xpy
 import csv
 import random
