@@ -134,7 +134,7 @@ def run(trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_
         big_ratio = trial["big_ratio"]
         small_ratio = trial["small_ratio"]
 
-        #retrieving the congruency and side where the big image should appear
+        # retrieving the congruency and side where the big image should appear
         congruency = trial["congruency"]
         side = trial["side"]
         repetition = trial["repetition"]
@@ -169,7 +169,7 @@ def run(trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_
         print("Congruency:", congruency)
         ##################### end of debugging
 
-        # determining the position of the physically bigger object on the screen
+        # Determining the position of the physically bigger object on the screen
         if side == "left":
             left_image = big_image
             right_image = small_image
@@ -177,7 +177,7 @@ def run(trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_
             left_image = small_image
             right_image = big_image
 
-        #determining where the visually bigger object will be on the screen
+        # Determining where the visually bigger object will be on the screen
         if task == "bigger":
             if congruency == "congruent":
                 if left_image == big_image: #as it is a congruent trial, the big_image (physically bigger object) is also the biggest object on the screen (visually)
@@ -201,8 +201,7 @@ def run(trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_
                 else:
                     target_picture_position = "right"
 
-        #determining the correct response
-
+        # Determining the correct response
         if target_picture_position == "left":
             correct_key = xpy.misc.constants.K_c
         else:
@@ -211,8 +210,11 @@ def run(trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_
         print(big_path)
         print(small_path)
 
-        #Displaying the images
-        
+        # Each trial starts with a fixation cross (700 ms), then the two images
+        fixation_cross_screen.present()
+        exp.clock.wait(config1a.FIXATION_CROSS_MS)
+
+        # Displaying the images
         frame = xpy.stimuli.Canvas(size=(window_width, window_height), colour=config1a.BACKGROUND_COLOUR)
         left_image.position = config1a.LEFT_POSITION
         right_image.position = config1a.RIGHT_POSITION
@@ -336,9 +338,6 @@ def main():
     for task_name, trials, cue_screen in task_blocks:
         cue_screen.present()
         exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
-
-        fixation_cross_screen.present()
-        exp.clock.wait(config1a.FIXATION_CROSS_MS)
 
         run(trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_feedback_screen_smaller, window_width, window_height)
 
