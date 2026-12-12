@@ -21,97 +21,91 @@ def create_matched_pairs():
 
     return matched_pairs
 
-def create_trials(matched_pairs, task,big_diagonal, small_diagonal):
-    """288 trials: 36 big + 36 small * 2 visual sizes * 2 repetitions"""
+def create_trials(pairs, task, half, big_diagonal, small_diagonal):
+    """144 trials per task: 36 pairs x 2 congruency x 2 sides of the big object."""
     trials = []
-    
-    for pair in matched_pairs:
-        for repetition in range(2):
 
-            congruent_trial_left = {
-                "pair_id": pair["pair_id"],
-                "big_object": pair["big_object"],
-                "small_object": pair["small_object"],
-                "pair_type": pair["pair_type"],
-                "big_ratio": float(pair["big_ratio"]),
-                "small_ratio": float(pair["small_ratio"]),
-                "task": task,
-                "congruency": "congruent",
-                "big_image_size": big_diagonal,
-                "small_image_size": small_diagonal,
-                "side": "left",
-                "repetition": repetition + 1
-            }
+    for pair in pairs:
+        for congruency in ("congruent", "incongruent"):
+            for side in ("left", "right"):
 
-            congruent_trial_right = {
-                        "pair_id": pair["pair_id"],
-                        "big_object": pair["big_object"],
-                        "small_object": pair["small_object"],
-                        "pair_type": pair["pair_type"],
-                        "big_ratio": float(pair["big_ratio"]),
-                        "small_ratio": float(pair["small_ratio"]),
-                        "task": task,
-                        "congruency": "congruent",
-                        "big_image_size": big_diagonal,
-                        "small_image_size": small_diagonal,
-                        "side": "right",
-                        "repetition": repetition + 1
-                    }
+                # Congruent: real-world big object shown big; incongruent: shown small
+                if congruency == "congruent":
+                    big_image_size = big_diagonal
+                    small_image_size = small_diagonal
+                else:
+                    big_image_size = small_diagonal
+                    small_image_size = big_diagonal
 
-            incongruent_trial_left = {
-                "pair_id": pair["pair_id"],
-                "big_object": pair["big_object"],
-                "small_object": pair["small_object"],
-                "pair_type": pair["pair_type"],
-                "big_ratio": float(pair["big_ratio"]),
-                "small_ratio": float(pair["small_ratio"]),
-                "task": task,
-                "congruency": "incongruent",
-                "big_image_size": small_diagonal,
-                "small_image_size": big_diagonal,
-                "side": "left",
-                "repetition": repetition + 1
-            }
-
-            incongruent_trial_right = {
-                "pair_id": pair["pair_id"],
-                "big_object": pair["big_object"],
-                "small_object": pair["small_object"],
-                "pair_type": pair["pair_type"],
-                "big_ratio": float(pair["big_ratio"]),
-                "small_ratio": float(pair["small_ratio"]),
-                "task": task,
-                "congruency": "incongruent",
-                "big_image_size": small_diagonal,
-                "small_image_size": big_diagonal,
-                "side": "right",
-                "repetition": repetition + 1
-            }
-
-            trials.append(congruent_trial_left)
-            trials.append(congruent_trial_right)
-            trials.append(incongruent_trial_left)
-            trials.append(incongruent_trial_right)
+                trials.append({
+                    "pair_id": pair["pair_id"],
+                    "big_object": pair["big_object"],
+                    "small_object": pair["small_object"],
+                    "pair_type": pair["pair_type"],
+                    "big_ratio": float(pair["big_ratio"]),
+                    "small_ratio": float(pair["small_ratio"]),
+                    "task": task,
+                    "half": half,
+                    "congruency": congruency,
+                    "big_image_size": big_image_size,
+                    "small_image_size": small_image_size,
+                    "side": side,  # side of the real-world BIG object
+                })
 
     random.shuffle(trials)
 
-    ######Debuging: checking the number of congruent and incongruent trials
-    congruent_count = 0
-    incongruent_count = 0
-
-    for trial in trials:
-
-        if trial["congruency"] == "congruent":
-            congruent_count += 1
-
-        elif trial["congruency"] == "incongruent":
-            incongruent_count += 1
-
-    print("Congruent trials:", congruent_count)
-    print("Incongruent trials:", incongruent_count)
-    print("Total trials:", len(trials))
+    ###### Debugging: checking the number of congruent and incongruent trials
+    congruent_count = sum(1 for t in trials if t["congruency"] == "congruent")
+    incongruent_count = sum(1 for t in trials if t["congruency"] == "incongruent")
+    print(half, task, "- congruent:", congruent_count, "incongruent:", incongruent_count, "total:", len(trials))
     ########### End of debugging
+
     return trials
+
+def create_pseudo_pairs(matched_pairs):
+    """Second half of Exp. 1a: the same 72 objects re-paired pseudo-randomly.
+
+    Mixed-shape pairs are balanced: as many tall-big + wide-small pairs as
+    wide-big + tall-small pairs, so aspect ratio cannot drive the Stroop effect.
+    No pseudo pair is identical to a matched pair.
+    """
+    original_pairs = {(p["big_object"], p["small_object"]) for p in matched_pairs}
+
+    # Split the objects into four groups (ratio < 1: tall, ratio > 1: wide)
+    tall_big = [(p["big_object"], p["big_ratio"]) for p in matched_pairs if p["pair_type"] == "tall"]
+    wide_big = [(p["big_object"], p["big_ratio"]) for p in matched_pairs if p["pair_type"] == "wide"]
+    tall_small = [(p["small_object"], p["small_ratio"]) for p in matched_pairs if p["pair_type"] == "tall"]
+    wide_small = [(p["small_object"], p["small_ratio"]) for p in matched_pairs if p["pair_type"] == "wide"]
+
+    n_mixed = len(tall_big) // 2  # 9 pairs of each mixed type, 9 tall-tall, 9 wide-wide
+
+    while True:
+        for group in (tall_big, wide_big, tall_small, wide_small):
+            random.shuffle(group)
+
+        combinations = (
+            [(b, s, "tall_big_wide_small") for b, s in zip(tall_big[:n_mixed], wide_small[:n_mixed])]
+            + [(b, s, "wide_big_tall_small") for b, s in zip(wide_big[:n_mixed], tall_small[:n_mixed])]
+            + [(b, s, "tall") for b, s in zip(tall_big[n_mixed:], tall_small[n_mixed:])]
+            + [(b, s, "wide") for b, s in zip(wide_big[n_mixed:], wide_small[n_mixed:])]
+        )
+
+        # Reshuffle if any pseudo pair is identical to a matched pair
+        if not any((b[0], s[0]) in original_pairs for b, s, _ in combinations):
+            break
+
+    pseudo_pairs = []
+    for i, ((big_object, big_ratio), (small_object, small_ratio), pair_type) in enumerate(combinations, start=1):
+        pseudo_pairs.append({
+            "pair_id": f"pseudo_{i}",
+            "big_object": big_object,
+            "small_object": small_object,
+            "pair_type": pair_type,
+            "big_ratio": big_ratio,
+            "small_ratio": small_ratio,
+        })
+
+    return pseudo_pairs
 
 def scale_picture(picture, target_diagonal):
     """scaling the pictures so the diagonal of their bounding box is 35% or 60% of screen height"""
@@ -137,7 +131,6 @@ def run(trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_
         # retrieving the congruency and side where the big image should appear
         congruency = trial["congruency"]
         side = trial["side"]
-        repetition = trial["repetition"]
         task = trial["task"]
 
         # retrieving image paths
@@ -246,7 +239,7 @@ def run(trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_
             exp.clock.wait(config1a.WRONG_ANSWER_PAUSE_MS)
         exp.screen.clear()
 
-        exp.data.add([pair_id, task, congruency, response, key, correct, rt, repetition, side, big_ratio, small_ratio])
+        exp.data.add([pair_id, task, congruency, response, key, correct, rt, trial["half"], side, big_ratio, small_ratio])
         exp.data.save()
 
 def initialize_experiment():
@@ -255,7 +248,7 @@ def initialize_experiment():
         background_colour=config1a.BACKGROUND_COLOUR,
         foreground_colour=config1a.TEXT_COLOUR,
     )   
-    exp.data_variable_names = ["pair_id", "task", "congruency", "response", "key", "correct?", "rt_ms", "repetition", "side", "big_ratio", "small_ratio"]
+    exp.data_variable_names = ["pair_id", "task", "congruency", "response", "key", "correct?", "rt_ms", "half", "side", "big_ratio", "small_ratio"]
     xpy.control.initialize(exp)
 
     return exp
@@ -315,34 +308,32 @@ def main():
     for stimulus in (instructions, fixation_cross_screen, response_screen_task1, response_screen_task2, error_feedback_screen_bigger, error_feedback_screen_smaller, end_screen):
         stimulus.preload()
 
+    ############## Task order (counterbalanced across subjects, same in both halves)
+    subject_id = int(exp.subject)
+    random.seed(subject_id)  # same subject number -> same pseudo pairs and trial order
+
+    if subject_id % 2 == 0:
+        task_order = [("bigger", response_screen_task1), ("smaller", response_screen_task2)]
+    else:
+        task_order = [("smaller", response_screen_task2), ("bigger", response_screen_task1)]
+
     ############## Creation of the trials
     matched_pairs = create_matched_pairs()
-    bigger_trials = create_trials(matched_pairs, task="bigger", big_diagonal=big_diagonal, small_diagonal=small_diagonal)
-    smaller_trials = create_trials(matched_pairs, task="smaller", big_diagonal=big_diagonal, small_diagonal=small_diagonal)
+    pseudo_pairs = create_pseudo_pairs(matched_pairs)
 
-    print("Number of trials:", len(bigger_trials)) #Debugging: checking the number of trials (should be 288)
-    print("Number of trials:", len(smaller_trials)) #Debugging: checking the number of trials (should be 288)
+    # Blocks: matched pairs (both tasks), then pseudo pairs (both tasks)
+    blocks = []
+    for half, pairs in (("matched", matched_pairs), ("pseudo", pseudo_pairs)):
+        for task, cue_screen in task_order:
+            trials = create_trials(pairs, task, half, big_diagonal, small_diagonal)
+            blocks.append((cue_screen, trials))
 
-    # Counterbalance task order across subjects
-    subject_id = int(exp.subject)
-    if subject_id % 2 == 0:
-        task_blocks = [
-            ("bigger", bigger_trials, response_screen_task1),
-            ("smaller", smaller_trials, response_screen_task2),
-        ]
-    else:
-        task_blocks = [
-            ("smaller", smaller_trials, response_screen_task2),
-            ("bigger", bigger_trials, response_screen_task1),
-        ]
-    print("Task order:", [name for name, _, _ in task_blocks]) # Debugging: checking the order of the tasks (should be counterbalanced across subjects)
+    print("Block order:", [(trials[0]["half"], trials[0]["task"]) for _, trials in blocks])  # Debugging
 
     instructions.present()
     exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 
-    # TODO: implementing pseudo-paired pairs
-
-    for task_name, trials, cue_screen in task_blocks:
+    for cue_screen, trials in blocks:
         cue_screen.present()
         exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 
