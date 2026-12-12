@@ -279,12 +279,12 @@ def main():
     )
 
     response_screen_task1 = xpy.stimuli.TextScreen(
-        heading="Task 1: which of the two items is bigger on the screen?",
+        heading="Task 1: Which of the two items is BIGGER on the screen?",
         text="C = left item\nM = right item.\n Press SPACE to proceed.",
     )
 
     response_screen_task2 = xpy.stimuli.TextScreen(
-        heading="Task 2: which of the two items is smaller on the screen?",
+        heading="Task 2: Which of the two items is SMALLER on the screen?",
         text="C = left item\nM = right item.\n Press SPACE to proceed.",
     )
 
@@ -314,28 +314,33 @@ def main():
     print("Number of trials:", len(bigger_trials)) #Debugging: checking the number of trials (should be 288)
     print("Number of trials:", len(smaller_trials)) #Debugging: checking the number of trials (should be 288)
 
+    # Counterbalance task order across subjects
+    subject_id = int(exp.subject)
+    if subject_id % 2 == 0:
+        task_blocks = [
+            ("bigger", bigger_trials, response_screen_task1),
+            ("smaller", smaller_trials, response_screen_task2),
+        ]
+    else:
+        task_blocks = [
+            ("smaller", smaller_trials, response_screen_task2),
+            ("bigger", bigger_trials, response_screen_task1),
+        ]
+    print("Task order:", [name for name, _, _ in task_blocks]) # Debugging: checking the order of the tasks (should be counterbalanced across subjects)
+
     instructions.present()
     exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 
-    # TODO: implementing the counterbalancing + pseudo-paired pairs
-    #Task 1: which item is bigger on the screen?
+    # TODO: implementing pseudo-paired pairs
 
-    response_screen_task1.present()
-    exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
+    for task_name, trials, cue_screen in task_blocks:
+        cue_screen.present()
+        exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 
-    fixation_cross_screen.present()
-    exp.clock.wait(config1a.FIXATION_CROSS_MS)
+        fixation_cross_screen.present()
+        exp.clock.wait(config1a.FIXATION_CROSS_MS)
 
-    run(bigger_trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_feedback_screen_smaller, window_width, window_height)
-
-    #Task 2: which item is smaller on the screen?
-    response_screen_task2.present()
-    exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
-
-    fixation_cross_screen.present()
-    exp.clock.wait(config1a.FIXATION_CROSS_MS)
-
-    run(smaller_trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_feedback_screen_smaller, window_width, window_height)
+        run(trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_feedback_screen_smaller, window_width, window_height)
 
     end_screen.present()
     exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
