@@ -116,8 +116,7 @@ def scale_picture(picture, target_diagonal):
     return picture
 
 def run(trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_feedback_screen_smaller, window_width, window_height):
-    for trial in trials:
-
+    for trial_number, trial in enumerate(trials, start=1):
         pair_id = trial["pair_id"]
 
         # getting the image filenames
@@ -239,7 +238,12 @@ def run(trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_
             exp.clock.wait(config1a.WRONG_ANSWER_PAUSE_MS)
         exp.screen.clear()
 
-        exp.data.add([pair_id, task, congruency, response, key, correct, rt, trial["half"], side, big_ratio, small_ratio])
+        exp.data.add([
+            trial["half"], task, trial_number, pair_id, trial["pair_type"],
+            big_filename, small_filename, big_ratio, small_ratio,
+            congruency, side, target_picture_position,
+            response, key, correct, rt,
+        ])        
         exp.data.save()
 
 def initialize_experiment():
@@ -248,7 +252,12 @@ def initialize_experiment():
         background_colour=config1a.BACKGROUND_COLOUR,
         foreground_colour=config1a.TEXT_COLOUR,
     )   
-    exp.data_variable_names = ["pair_id", "task", "congruency", "response", "key", "correct?", "rt_ms", "half", "side", "big_ratio", "small_ratio"]
+    exp.data_variable_names = [
+        "half", "task", "trial", "pair_id", "pair_type",
+        "big_object", "small_object", "big_ratio", "small_ratio",
+        "congruency", "big_object_side", "target_side",
+        "response", "key", "correct", "rt_ms",
+    ]    
     xpy.control.initialize(exp)
 
     return exp
@@ -281,15 +290,14 @@ def main():
     )
 
     response_screen_task1 = xpy.stimuli.TextScreen(
-        heading="Task 1: Which of the two items is BIGGER on the screen?",
-        text="C = left item\nM = right item.\n Press SPACE to proceed.",
+        heading="Which of the two items is BIGGER on the screen?",
+        text="C = left item\nM = right item\n\nPress SPACE to proceed.",
     )
 
     response_screen_task2 = xpy.stimuli.TextScreen(
-        heading="Task 2: Which of the two items is SMALLER on the screen?",
-        text="C = left item\nM = right item.\n Press SPACE to proceed.",
+        heading="Which of the two items is SMALLER on the screen?",
+        text="C = left item\nM = right item\n\nPress SPACE to proceed.",
     )
-
     end_screen = xpy.stimuli.TextScreen(
         heading="Thank you!",
         text="Press SPACE to finish experiment.",
