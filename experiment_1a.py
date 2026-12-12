@@ -277,7 +277,14 @@ def main():
 
     instructions = xpy.stimuli.TextScreen(
         heading="Experiment 1a",
-        text="Press SPACE to start.",
+        text=(
+            "You will see two objects side by side.\n\n"
+            "Judge which one is bigger or smaller on the screen.\n\n"
+            "Respond as fast as possible while staying accurate.\n\n"
+            "C = left item\n"
+            "M = right item\n\n"
+            "Press SPACE to start."
+        ),
     )
 
     response_screen_task1 = xpy.stimuli.TextScreen(
