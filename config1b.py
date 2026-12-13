@@ -31,7 +31,4 @@ SMALL_OBJECTS_DIR = IMAGES_DIR / 'Small'
 # File containing the 36 matched object pairs
 MATCHED_PAIRS_CSV_FILE = PROJECT_DIR / 'matched_pairs_1a.csv'
 
-LEFT_POSITION = (-450, 0)
-RIGHT_POSITION = (450, 0)
-
 CANVAS_SIZE = (1200, 600)

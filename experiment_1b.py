@@ -28,84 +28,114 @@ def load_pairs():
     return pairs
 
 
-def get_foreground_pixel_area(image_path):
+def resize_object(image_path, target_ratio, canvas_size,
+                  max_width, max_height):
     """
-    Count non-white, non-transparent pixels.
-    The original image canvas is preserved; the image is not cropped.
+    Calculate the scale factor of the original image
+    according to its foreground pixel area.
     """
+
     image = Image.open(image_path).convert("RGBA")
     pixels = image.load()
+
     foreground_area = 0
 
     for y in range(image.height):
         for x in range(image.width):
+
             red, green, blue, alpha = pixels[x, y]
 
-            if alpha > 0 and not (red >= 245 and green >= 245 and blue >= 245):
+            if alpha > 0 and not (
+                red >= 245 and
+                green >= 245 and
+                blue >= 245
+            ):
                 foreground_area += 1
 
-    return foreground_area
-
-
-def make_scaled_image(image_path, target_screen_proportion, screen_size, output_path):
-    """
-    Resize the complete image so its foreground pixel area corresponds
-    to the requested proportion of the complete screen area.
-    """
-    image = Image.open(image_path).convert("RGBA")
-    foreground_area = get_foreground_pixel_area(image_path)
-
     if foreground_area == 0:
-        raise ValueError(f"No foreground pixels found in image: {image_path}")
+        raise ValueError(f"No foreground pixels: {image_path}")
 
-    screen_area = screen_size[0] * screen_size[1]
-    target_pixel_area = screen_area * target_screen_proportion
-    scale_factor = math.sqrt(target_pixel_area / foreground_area)
+    # Calculate target foreground pixel area
+    screen_area = canvas_size[0] * canvas_size[1]
+    target_area = screen_area * target_ratio
 
-    new_width = max(1, round(image.width * scale_factor))
-    new_height = max(1, round(image.height * scale_factor))
+    # Calculate scale based on target pixel area
+    area_scale = math.sqrt(target_area / foreground_area)
 
-    resized_image = image.resize(
-        (new_width, new_height),
-        Image.Resampling.LANCZOS
+    # Calculate maximum scale allowed by the display region
+    width_scale = max_width / image.width
+    height_scale = max_height / image.height
+
+    # Prevent the image from exceeding its display region
+    final_scale = min(
+        area_scale,
+        width_scale,
+        height_scale
     )
-    resized_image.save(output_path)
 
-    return output_path
+    if final_scale < area_scale:
+        print(
+            f"Warning: {image_path.name} cannot reach "
+            f"the target proportion without exceeding its display region."
+        )
+
+    return final_scale
 
 
-def create_trials(pairs, group_number):
+def create_trials(pairs, task, group_number):
     """
-    Create two trials per pair:
-    - the visually larger object appears on the left
-    - the visually larger object appears on the right
+    Create four trials per pair.
 
-    Groups 1 and 2:
-        big_object = 48% of screen area
-        small_object = 20% of screen area
+    Each pair appears under all four conditions:
 
-    Groups 3 and 4:
-        big_object = 20% of screen area
-        small_object = 48% of screen area
+    1. big_object = 48%, visually larger object on the left.
+    2. big_object = 48%, visually larger object on the right.
+    3. small_object = 48%, visually larger object on the left.
+    4. small_object = 48%, visually larger object on the right.
 
-    Wide and tall trials are interleaved to distribute pair types.
+    All trials are fully randomized.
     """
-    if group_number in (1, 2):
-        big_object_proportion = config1b.BIG_SCREEN_PROPORTION
-        small_object_proportion = config1b.SMALL_SCREEN_PROPORTION
-        visual_large_object = "big_object"
-    else:
-        big_object_proportion = config1b.SMALL_SCREEN_PROPORTION
-        small_object_proportion = config1b.BIG_SCREEN_PROPORTION
-        visual_large_object = "small_object"
 
-    task = "bigger" if group_number in (1, 3) else "smaller"
-
-    wide_trials = []
-    tall_trials = []
+    trials = []
 
     for pair in pairs:
-        for visual_large_side in ("left", "right"):
+
+        # Define the four experimental conditions
+        conditions = [
+            {
+                "visual_large_object": "big_object",
+                "visual_large_side": "left"
+            },
+            {
+                "visual_large_object": "big_object",
+                "visual_large_side": "right"
+            },
+            {
+                "visual_large_object": "small_object",
+                "visual_large_side": "left"
+            },
+            {
+                "visual_large_object": "small_object",
+                "visual_large_side": "right"
+            }
+        ]
+
+        # Randomize the order of the four conditions
+        random.shuffle(conditions)
+
+        for condition in conditions:
+
+            visual_large_object = condition["visual_large_object"]
+
+            # Assign screen proportions
+            if visual_large_object == "big_object":
+                big_object_proportion = config1b.BIG_SCREEN_PROPORTION
+                small_object_proportion = config1b.SMALL_SCREEN_PROPORTION
+
+            else:
+                big_object_proportion = config1b.SMALL_SCREEN_PROPORTION
+                small_object_proportion = config1b.BIG_SCREEN_PROPORTION
+
             trial = {
                 "group": group_number,
                 "pair_id": pair["pair_id"],
@@ -113,33 +143,43 @@ def create_trials(pairs, group_number):
                 "small_object": pair["small_object"],
                 "pair_type": pair["pair_type"],
                 "task": task,
+
                 "visual_large_object": visual_large_object,
-                "visual_large_side": visual_large_side,
+                "visual_large_side": condition["visual_large_side"],
+
                 "big_object_proportion": big_object_proportion,
                 "small_object_proportion": small_object_proportion
             }
 
-            if pair["pair_type"] == "wide":
-                wide_trials.append(trial)
-            else:
-                tall_trials.append(trial)
+            trials.append(trial)
 
-    random.shuffle(wide_trials)
-    random.shuffle(tall_trials)
+    # Shuffle all trials together
+    # Wide and tall trials can appear in any order
+    random.shuffle(trials)
 
-    trials = []
-    while wide_trials or tall_trials:
-        if wide_trials:
-            trials.append(wide_trials.pop())
-        if tall_trials:
-            trials.append(tall_trials.pop())
+    # Check whether every pair has all four conditions
+    for pair in pairs:
 
-    print(
-        f"Group {group_number}: task={task}, "
-        f"trials={len(trials)}, "
-        f"wide={sum(t['pair_type'] == 'wide' for t in trials)}, "
-        f"tall={sum(t['pair_type'] == 'tall' for t in trials)}"
-    )
+        pair_trials = [
+            trial for trial in trials
+            if trial["pair_id"] == pair["pair_id"]
+        ]
+
+        conditions = [
+            (
+                trial["visual_large_object"],
+                trial["visual_large_side"]
+            )
+            for trial in pair_trials
+        ]
+
+        if len(pair_trials) != 4 or len(set(conditions)) != 4:
+            raise ValueError(
+                f"Pair {pair['pair_id']} does not have all four conditions!"
+            )
+
+    print(f"All {len(pairs)} pairs have completed all four conditions.")
+    print(f"Total trials: {len(trials)}")
 
     return trials
 
@@ -169,43 +209,59 @@ def run(trials, exp, fixation_cross_screen,
         big_path = Path(config1b.BIG_OBJECTS_DIR) / big_filename
         small_path = Path(config1b.SMALL_OBJECTS_DIR) / small_filename
 
-        # Temporary files for the resized images.
-        project_dir = Path(config1b.PROJECT_DIR)
-        big_output = project_dir / "temp_big_1b.png"
-        small_output = project_dir / "temp_small_1b.png"
+        # Use the original images directly
+        big_image = xpy.stimuli.Picture(str(big_path))
+        small_image = xpy.stimuli.Picture(str(small_path))
 
-        # Resize the complete images according to the current group.
-        make_scaled_image(
+        # Define the available display region
+        canvas_width, canvas_height = config1b.CANVAS_SIZE
+
+        gap = 40
+        margin = 40
+
+        max_image_width = canvas_width / 2 - gap
+        max_image_height = canvas_height - 2 * margin
+
+        # Calculate scale factors
+        big_scale = resize_object(
             big_path,
             trial["big_object_proportion"],
-            (window_width, window_height),
-            big_output
+            config1b.CANVAS_SIZE,
+            max_image_width,
+            max_image_height
         )
-        make_scaled_image(
+
+        small_scale = resize_object(
             small_path,
             trial["small_object_proportion"],
-            (window_width, window_height),
-            small_output
+            config1b.CANVAS_SIZE,
+            max_image_width,
+            max_image_height
         )
 
-        big_image = xpy.stimuli.Picture(str(big_output))
-        small_image = xpy.stimuli.Picture(str(small_output))
+        # Resize the original images directly
+        big_image.scale(big_scale)
+        small_image.scale(small_scale)
 
-        # Identify which source image is visually larger in this group.
+        # Determine which object should appear visually larger
         if trial["visual_large_object"] == "big_object":
             large_image = big_image
-            small_visual_image = small_image
+            small_image_display = small_image
         else:
             large_image = small_image
-            small_visual_image = big_image
+            small_image_display = big_image
 
-        # Place the visually larger image on the required side.
+        # Determine left and right positions
         if trial["visual_large_side"] == "left":
             left_image = large_image
-            right_image = small_visual_image
+            right_image = small_image_display
         else:
-            left_image = small_visual_image
+            left_image = small_image_display
             right_image = large_image
+
+        # Place images
+        left_image.position = (-canvas_width / 4, 0)
+        right_image.position = (canvas_width / 4, 0)
 
         # Determine the correct response.
         correct_key = get_correct_response(trial)
@@ -214,15 +270,14 @@ def run(trials, exp, fixation_cross_screen,
         fixation_cross_screen.present()
         exp.clock.wait(config1b.FIXATION_CROSS_MS)
 
-        # Present both images using the same display structure as Experiment 1a.
         frame = xpy.stimuli.Canvas(
-            size=(window_width, window_height),
+            size=config1b.CANVAS_SIZE,
             colour=config1b.BACKGROUND_COLOUR
         )
-        left_image.position = config1b.LEFT_POSITION
-        right_image.position = config1b.RIGHT_POSITION
+
         left_image.plot(frame)
         right_image.plot(frame)
+
         frame.present()
 
         # Record the participant's response.
@@ -373,29 +428,34 @@ def main():
 
     pairs = load_pairs()
 
-    # Four blocks following the 1b coding logic:
-    # 1. big_object visually larger; judge BIGGER
-    # 2. big_object visually larger; judge SMALLER
-    # 3. small_object visually larger; judge BIGGER
-    # 4. small_object visually larger; judge SMALLER
+    # Two blocks in a fixed order:
+    # 1. Judge which object is BIGGER.
+    # 2. Judge which object is SMALLER.
+
     blocks = [
-        (1, response_screen_task_bigger),
-        (2, response_screen_task_smaller),
-        (3, response_screen_task_bigger),
-        (4, response_screen_task_smaller)
+        (1, "bigger", response_screen_task_bigger),
+        (2, "smaller", response_screen_task_smaller)
     ]
 
-    print("Block order:", [group_number for group_number, _ in blocks])
+    print("Block order:", [task for _, task, _ in blocks])
 
     instructions.present()
     exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 
-    for group_number, cue_screen in blocks:
+    for group_number, task, cue_screen in blocks:
+
+        # Show the instruction screen for the current task
         cue_screen.present()
         exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 
-        trials = create_trials(pairs, group_number)
+        # Generate trials for the current task
+        trials = create_trials(
+            pairs,
+            task,
+            group_number
+        )
 
+        # Run all trials in the current block
         run(
             trials,
             exp,
