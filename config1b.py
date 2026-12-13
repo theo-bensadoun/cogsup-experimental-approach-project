@@ -9,8 +9,6 @@ BACKGROUND_COLOUR = WHITE
 TEXT_COLOUR = BLACK
 
 FIXATION_CROSS_MS = 700
-RIGHT_ANSWER_PAUSE_MS = 900
-WRONG_ANSWER_PAUSE_MS = 5000
 
 C_KEY = "left item"
 M_KEY = "right item"
@@ -18,19 +16,22 @@ M_KEY = "right item"
 CROSS_SIZE = (20, 20)
 LINE_WIDTH_CROSS = 4
 
-# Target foreground pixel area as a proportion of the whole screen area.
+RIGHT_ANSWER_PAUSE_MS = 900
+WRONG_ANSWER_PAUSE_MS = 5000
+
+# Proportion of the screen area occupied by each object
 BIG_SCREEN_PROPORTION = 0.48
 SMALL_SCREEN_PROPORTION = 0.20
 
 PROJECT_DIR = Path(__file__).resolve().parent
-IMAGES_DIR = PROJECT_DIR / "Images"
+IMAGES_DIR = PROJECT_DIR / 'Images'
+BIG_OBJECTS_DIR = IMAGES_DIR / 'Big'
+SMALL_OBJECTS_DIR = IMAGES_DIR / 'Small'
 
-BIG_OBJECTS_DIR = IMAGES_DIR / "Big"
-SMALL_OBJECTS_DIR = IMAGES_DIR / "Small"
+# File containing the 36 matched object pairs
+MATCHED_PAIRS_CSV_FILE = PROJECT_DIR / 'matched_pairs_1a.csv'
 
-MATCHED_PAIRS_CSV_FILE = PROJECT_DIR / "matched_pairs_1b.csv"
-
-# Expyriment screen coordinates: origin is at the centre of the screen.
-# These positions put one image to the left and one to the right.
 LEFT_POSITION = (-450, 0)
 RIGHT_POSITION = (450, 0)
+
+CANVAS_SIZE = (1200, 600)
