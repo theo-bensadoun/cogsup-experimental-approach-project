@@ -34,3 +34,11 @@ MATCHED_PAIRS_CSV_FILE = PROJECT_DIR / "matched_pairs_1b.csv"
 # These positions put one image to the left and one to the right.
 LEFT_POSITION = (-450, 0)
 RIGHT_POSITION = (450, 0)
+
+
+# ---------- stimulus selection for Experiment 1b ----------
+MATCHED_PAIRS_1A_CSV_FILE = PROJECT_DIR / "matched_pairs_1a.csv"
+CANDIDATES_1B_CSV_FILE = PROJECT_DIR / "candidates_1b.csv"
+WHITE_THRESHOLD = 245          # a pixel is background if R, G and B are all >= this value
+FRAME_MAX_PROPORTION = 0.48    # the big version must fill 48% of a 440 x 440 frame (paper)
+HOLE_TOLERANCE = 0.01          # enclosed white regions above 1% of the object = "has holes"
