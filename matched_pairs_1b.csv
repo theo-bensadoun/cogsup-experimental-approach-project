@@ -9,7 +9,6 @@ pair_id,big_object,small_object,big_ratio,small_ratio
 8,garbagecan.jpg,Athimble2.jpg,0.890,0.965
 9,uprightpiano.jpg,Arollofstrin2.jpg,0.918,0.977
 10,ACHAIR370.jpg,ADISCMAN.jpg,0.945,0.980
-
 11,Adressertabl3.jpg,Atennisball2.jpg,1.012,1.000
 12,camel.jpg,B_orange.jpg,1.065,1.004
 13,ACITROEN4.jpg,pinecone02.jpg,1.076,1.007
