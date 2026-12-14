@@ -1,10 +1,6 @@
 __pycache__/
-<<<<<<< HEAD
-data/pilot/
-=======
-#data/*
->>>>>>> ec67e1068f048972ca53332f0b293bafb369b2a8
-events/*
 .vscode/
 .venv*/
 .DS_Store
+events/*
+data/pilot/
