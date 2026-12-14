@@ -28,58 +28,25 @@ def load_pairs():
     return pairs
 
 
-def resize_object(image_path, target_ratio, canvas_size,
-                  max_width, max_height):
+def resize_object(image_path, target_ratio, canvas_size):
     """
-    Calculate the scale factor of the original image
-    according to its foreground pixel area.
+    Calculate the scale based on the original image pixel area
+    and the reference canvas area.
     """
 
-    image = Image.open(image_path).convert("RGBA")
-    pixels = image.load()
+    image = Image.open(image_path)
 
-    foreground_area = 0
+    # Original image pixel area
+    original_area = image.width * image.height
 
-    for y in range(image.height):
-        for x in range(image.width):
+    # Target area based on the reference canvas
+    reference_area = canvas_size[0] * canvas_size[1]
+    target_area = reference_area * target_ratio
 
-            red, green, blue, alpha = pixels[x, y]
+    # Calculate scale
+    scale = math.sqrt(target_area / original_area)
 
-            if alpha > 0 and not (
-                red >= 245 and
-                green >= 245 and
-                blue >= 245
-            ):
-                foreground_area += 1
-
-    if foreground_area == 0:
-        raise ValueError(f"No foreground pixels: {image_path}")
-
-    # Calculate target foreground pixel area
-    screen_area = canvas_size[0] * canvas_size[1]
-    target_area = screen_area * target_ratio
-
-    # Calculate scale based on target pixel area
-    area_scale = math.sqrt(target_area / foreground_area)
-
-    # Calculate maximum scale allowed by the display region
-    width_scale = max_width / image.width
-    height_scale = max_height / image.height
-
-    # Prevent the image from exceeding its display region
-    final_scale = min(
-        area_scale,
-        width_scale,
-        height_scale
-    )
-
-    if final_scale < area_scale:
-        print(
-            f"Warning: {image_path.name} cannot reach "
-            f"the target proportion without exceeding its display region."
-        )
-
-    return final_scale
+    return scale
 
 
 def create_trials(pairs, task, group_number):
@@ -213,30 +180,20 @@ def run(trials, exp, fixation_cross_screen,
         big_image = xpy.stimuli.Picture(str(big_path))
         small_image = xpy.stimuli.Picture(str(small_path))
 
-        # Define the available display region
+        # Define canvas size
         canvas_width, canvas_height = config1b.CANVAS_SIZE
-
-        gap = 40
-        margin = 40
-
-        max_image_width = canvas_width / 2 - gap
-        max_image_height = canvas_height - 2 * margin
 
         # Calculate scale factors
         big_scale = resize_object(
             big_path,
             trial["big_object_proportion"],
-            config1b.CANVAS_SIZE,
-            max_image_width,
-            max_image_height
+            config1b.CANVAS_SIZE
         )
 
         small_scale = resize_object(
             small_path,
             trial["small_object_proportion"],
-            config1b.CANVAS_SIZE,
-            max_image_width,
-            max_image_height
+            config1b.CANVAS_SIZE
         )
 
         # Resize the original images directly
@@ -259,11 +216,14 @@ def run(trials, exp, fixation_cross_screen,
             left_image = small_image_display
             right_image = large_image
 
-        # Place images
-        left_image.position = (-canvas_width / 4, 0)
-        right_image.position = (canvas_width / 4, 0)
+        # Get actual screen dimensions
+        screen_width, screen_height = exp.screen.size
 
-        # Determine the correct response.
+        # Position images at the centre of each half of the screen
+        left_image.position = (-screen_width / 4, 0)
+        right_image.position = (screen_width / 4, 0)
+
+        # Determine the correct response
         correct_key = get_correct_response(trial)
 
         # Each trial starts with a fixation cross.
@@ -271,7 +231,7 @@ def run(trials, exp, fixation_cross_screen,
         exp.clock.wait(config1b.FIXATION_CROSS_MS)
 
         frame = xpy.stimuli.Canvas(
-            size=config1b.CANVAS_SIZE,
+            size=exp.screen.size,
             colour=config1b.BACKGROUND_COLOUR
         )
 
@@ -421,10 +381,6 @@ def main():
         end_screen
     ):
         stimulus.preload()
-
-    # Use the participant number to make the randomization reproducible.
-    subject_id = int(exp.subject)
-    random.seed(subject_id)
 
     pairs = load_pairs()
 
