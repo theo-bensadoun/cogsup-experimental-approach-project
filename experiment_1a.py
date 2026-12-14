@@ -54,12 +54,6 @@ def create_trials(pairs, task, half, big_diagonal, small_diagonal):
 
     random.shuffle(trials)
 
-    ###### Debugging: checking the number of congruent and incongruent trials
-    congruent_count = sum(1 for t in trials if t["congruency"] == "congruent")
-    incongruent_count = sum(1 for t in trials if t["congruency"] == "incongruent")
-    print(half, task, "- congruent:", congruent_count, "incongruent:", incongruent_count, "total:", len(trials))
-    ########### End of debugging
-
     return trials
 
 def create_pseudo_pairs(matched_pairs):
@@ -141,25 +135,6 @@ def run(trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_
         scale_picture(big_image, trial["big_image_size"])
         small_image = xpy.stimuli.Picture(small_path)
         scale_picture(small_image, trial["small_image_size"])
-
-        ###################### Debugging: checking that the pictures are rescaled properly
-        for name, picture in [("Big", big_image), ("Small", small_image)]:
-
-            width, height = picture.surface_size
-
-            diagonal = math.sqrt(width**2 + height**2)
-
-            print(
-                name,
-                "Width:", width,
-                "Height:", height,
-                "Diagonal:", round(diagonal, 2),
-                "Proportion:", round(diagonal / window_height, 3)
-            )
-
-        print("Pair:", pair_id)
-        print("Congruency:", congruency)
-        ##################### end of debugging
 
         # Determining the position of the physically bigger object on the screen
         if side == "left":
