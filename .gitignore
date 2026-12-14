@@ -2,3 +2,5 @@ __pycache__/
 data/*
 events/*
 .vscode/
+.venv*/
+.DS_Store
