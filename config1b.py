@@ -19,7 +19,8 @@ LINE_WIDTH_CROSS = 4
 RIGHT_ANSWER_PAUSE_MS = 900
 WRONG_ANSWER_PAUSE_MS = 5000
 
-# Proportion of the screen area occupied by each object
+# Object pixel area as a proportion of the 440 x 440 reference canvas (not of the screen)
+CANVAS_SIZE = (440, 440)    # reference frame of the paper: object area = 48% / 20% of 440 x 440
 BIG_SCREEN_PROPORTION = 0.48
 SMALL_SCREEN_PROPORTION = 0.20
 
@@ -30,11 +31,6 @@ BIG_OBJECTS_DIR = IMAGES_DIR / "Big"
 SMALL_OBJECTS_DIR = IMAGES_DIR / "Small"
 
 MATCHED_PAIRS_CSV_FILE = PROJECT_DIR / "matched_pairs_1b.csv"
-
-# Expyriment screen coordinates: origin is at the centre of the screen.
-# These positions put one image to the left and one to the right.
-LEFT_POSITION = (-450, 0)
-RIGHT_POSITION = (450, 0)
 
 
 # ---------- stimulus selection for Experiment 1b ----------
