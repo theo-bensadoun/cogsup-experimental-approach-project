@@ -109,7 +109,7 @@ def scale_picture(picture, target_diagonal):
     picture.scale(scale_factor)
     return picture
 
-def run(trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_feedback_screen_smaller, window_width, window_height):
+def run(trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_feedback_screen_smaller, blank_screen, window_width, window_height):
     for trial_number, trial in enumerate(trials, start=1):
         pair_id = trial["pair_id"]
 
@@ -202,7 +202,8 @@ def run(trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_
         correct = (correct_key == key)
 
         if key == correct_key:
-            fixation_cross_screen.present()
+            exp.screen.clear()
+            blank_screen.present()
             exp.clock.wait(config1a.RIGHT_ANSWER_PAUSE_MS)
 
         else:
@@ -288,7 +289,9 @@ def main():
         text="Which item is smaller ON THE SCREEN?\nC = left item\nM = right item."
     )
 
-    for stimulus in (instructions, fixation_cross_screen, response_screen_task1, response_screen_task2, error_feedback_screen_bigger, error_feedback_screen_smaller, end_screen):
+    blank_screen = xpy.stimuli.BlankScreen(colour=config1a.BACKGROUND_COLOUR)
+
+    for stimulus in (instructions, blank_screen, fixation_cross_screen, response_screen_task1, response_screen_task2, error_feedback_screen_bigger, error_feedback_screen_smaller, end_screen):
         stimulus.preload()
 
     ############## Task order (counterbalanced across subjects, same in both halves)
@@ -320,7 +323,7 @@ def main():
         cue_screen.present()
         exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
 
-        run(trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_feedback_screen_smaller, window_width, window_height)
+        run(trials, exp, fixation_cross_screen, error_feedback_screen_bigger, error_feedback_screen_smaller, blank_screen, window_width, window_height)
 
     end_screen.present()
     exp.keyboard.wait(keys=[xpy.misc.constants.K_SPACE])
