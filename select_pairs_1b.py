@@ -70,3 +70,47 @@ def measure_object(mask):
 # mask = get_object_mask(config1b.BIG_OBJECTS_DIR / "AAIRBALL2.jpg")
 # print(mask.shape, mask.sum())
 # print(measure_object(mask))
+
+def main():
+    used_in_1a = load_used_in_1a()
+    print(len(used_in_1a), "images already used in Experiment 1a")
+
+    results = []
+    folders = [("big", config1b.BIG_OBJECTS_DIR), ("small", config1b.SMALL_OBJECTS_DIR)]
+
+    for real_size, folder in folders:
+        for image_path in sorted(folder.glob("*.jpg")):
+            mask = get_object_mask(image_path)
+
+            if not mask.any():                   # the image is entirely white
+                print("No object found in", image_path.name)
+                continue
+
+            row = {
+                "file": image_path.name,
+                "real_size": real_size,
+                "used_in_1a": image_path.name in used_in_1a,
+            }
+            row.update(measure_object(mask))     # add all the measures to the row
+
+            row["reaches_48"] = row["max_frame_proportion"] >= config1b.FRAME_MAX_PROPORTION
+            row["has_holes"] = row["hole_proportion"] > config1b.HOLE_TOLERANCE
+            row["passes_auto"] = (not row["used_in_1a"]) and row["reaches_48"] and (not row["has_holes"])
+
+            results.append(row)
+
+    with open(config1b.CANDIDATES_1B_CSV_FILE, "w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=results[0].keys())
+        writer.writeheader()
+        writer.writerows(results)
+
+    for real_size in ("big", "small"):
+        group = [r for r in results if r["real_size"] == real_size]
+        passed = [r for r in group if r["passes_auto"]]
+        print(f"{real_size}: {len(group)} images measured, {len(passed)} pass the automatic criteria")
+
+    print("Saved", len(results), "rows to", config1b.CANDIDATES_1B_CSV_FILE)
+
+
+if __name__ == "__main__":
+    main()
