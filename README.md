@@ -31,8 +31,8 @@ The image folders `Images/Big` and `Images/Small` must be present (see [Sources]
 
 | File | Purpose |
 |---|---|
-| `experiment_1a.py`, `config1a.py` | Experiment 1a (TODO: 1a team) |
-| `select_pairs_1a.py`, `matched_pairs_1a.csv` | Stimulus selection for 1a (TODO: 1a team) |
+| `experiment_1a.py`, `config1a.py` | Script for Experiment 1a and configuration file associated, containing all the settings for Experiment 1a (timing, sizes, file paths, etc.) |
+| `select_pairs_1a.py`, `matched_pairs_1a.csv` | Stimulus selection for 1a: the script matches the big and small objects with similar aspect ratio to create the pairs of stimuli. Stores the pairs in `matched_pairs_1a.csv`, which is read by `experiment_1a.py` at run time.|
 | `experiment_1b.py` | Experiment 1b |
 | `config1b.py` | All settings of Experiment 1b (timing, sizes, file paths, selection thresholds) |
 | `select_pairs_1b.py` | Measures every image and writes `candidates_1b.csv` |
