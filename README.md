@@ -303,4 +303,27 @@ Experiment 2 uses the same real-world object categories as Experiment 1a, drawin
 - **Images:** *Big and Small Objects* stimulus set (Konkle & Oliva, 2012, *Neuron*), downloaded from the Konkle lab website: https://visionlab.harvard.edu/shared/BigSmallObjects.zip
 - **Software:** Krause, F., & Lindemann, O. (2014). Expyriment: A Python library for cognitive and neuroscientific experiments. *Behavior Research Methods, 46*(2), 416–428.
 - **Reused code:** `create_pseudo_pairs()` in `experiment_1b.py` is copied from `experiment_1a.py` (written by the 1a team).
-- **AI assistance:** TODO (describe how AI tools were used, following the course rules).
+
+## Use of AI tools
+
+Members of the group used AI assistants (including Claude, ChatGPT) during the
+project. They were used as a support tool, mainly to:
+
+- explain the original paper, its experimental design and its statistics;
+- help plan, review and debug code (stimulus selection, experiment scripts, data checks);
+- help with practical issues (Git, Python environment);
+- give feedback on drafts of the README and the presentation.
+
+All decisions about the design, the stimuli and the adaptations were made by the group
+and checked against the original paper. Any code suggested by an AI assistant was read,
+run and tested by us before being used, and the final data were checked with our own
+scripts. The data were collected by the group members themselves, and we take full
+responsibility for the content of this repository and of the presentation.
+
+### Limitations we noticed
+
+- Without a clear, step-by-step description of the task and its context, the AI assistant
+  sometimes proposed solutions that did not fit our project (e.g. wrong assumptions about
+  our files, column names or experimental design).
+- Some explanations were too general or slightly inaccurate, so every design decision had
+  to be checked against the original paper.
