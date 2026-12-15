@@ -4,7 +4,7 @@ Implementation of Experiments 1a and 1b of Konkle & Oliva (2012),
 *A familiar-size Stroop effect: Real-world size is an automatic property of object representation*,
 using [expyriment](https://www.expyriment.org/) (Python).
 
-**Group members:** TODO
+**Group members:** Théo Ben Sadoun, Xiaoxiao Lu, Yueying Pan, Alice Perez, Daria Utesheva
 
 ---
 
