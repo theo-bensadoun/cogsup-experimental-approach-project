@@ -205,6 +205,97 @@ The full stimulus set of the paper is not publicly available, so we selected our
 - Participants are the five group members, who know the hypothesis and have seen the stimuli before.
 
 ---
+## Experiment 2
+
+### Running the experiment
+
+```bash
+python experiment_2.py
+```
+
+- Enter the **participant code** (a number) when prompted. The participant code determines the keyboard mappings:
+  - Even codes: **C** = Big, **M** = Small.
+  - Odd codes: **M** = Big, **C** = Small.
+**SPACE** allows to continue between instructions and blocks.
+- The experiment consists of 3 blocks: Alternative rectangles (24 trials), randomized rectangles (48 trials), and real object images (288 trials) = **360 trials**.
+- Data are saved in `data/` as one `.xpd` file per participant. An `.xpd` file is a CSV file whose header lines start with `#`.
+
+### Design
+
+- **Question:** Does the real-world size of familiar objects automatically influence visual size judgments, even when participants are only required to judge their visual size?
+- **Task:** Unlike Experiments 1a and 1b, which use two objects presented simultaneously, Experiment 2 uses a single-item presentation paradigm. Participants see one object at a time and must decide whether it appears visually big or small on the screen. They are instructed to respond as quickly and accurately as possible.
+- **Main comparison:** reaction times and accuracy on **congruent** trials (the real-world big object is shown big) vs. **incongruent** trials (the real-world big object is shown small).
+  - Congruent: A real-world big object is displayed visually big, or a real-world small object is displayed visually small.
+  - Incongruent: A real-world big object is displayed visually small, or a real-world small object is displayed visually big.
+
+If real-world size is automatically activated during visual size judgments, participants should respond more slowly and potentially less accurately on incongruent trials.
+- Visual size manipulation: object size is determined by the diagonal of its bounding box, rather than pixel area. The diagonal is scaled relative to the height of the participant's screen:
+  - visually small: 35% of screen height;
+  - Visually big: 60% of screen height.
+ 
+The same visual-size manipulation is used for both the rectangle stimuli and the real object images.
+- **Trial:** fixation cross (700 ms) → A single rectangle or object image appears in the centre of the screen and remains visible until the participant responds → 900 ms after a correct response, or error feedback + 5 s after an error.
+- **Trials and blocks:** The experiment consists of three blocks, designed to familiarize participants with the task before introducing real-world object images.
+  - Block 1: Alternative rectangles (24 trials):
+    - Participants see black rectangles instead of real object images.
+    - The rectangles are based on the dimensions of six real-world big objects and six real-world small objects.
+    - Each of the 12 source images is represented at both visual sizes (big and small).
+    This produces 12 visually big trials and 12 visually small trials. Trials are ordered so that visual size alternates between big and small. The purpose of this block is to introduce the visual-size discrimination task and familiarize participants with the two response categories.
+ - Block 2: Randomized rectangles (48 trials):
+   The same 24 rectangle trials from Block 1 are presented twice. This produces 48 trials in total: 24 visually big trials and 24 visually small trials. Unlike Block 1, trials are presented in randomized order. This block allows participants to practise the task without the predictable alternation of visual size used in the previous block.
+ - Block 3: Real object images (288 trials): Participants now see actual images of familiar objects instead of black rectangles. The stimulus set consists of:
+   - 36 real-world big objects.
+   - 36 real-world small objects.
+Each object is presented at both visual sizes: Visually big and Visually small. Each combination is repeated twice.This results in 72 objects × 2 visual sizes × 2 repetitions = 288 trials. The trials are randomized within the block.
+
+The main experimental comparison concerns congruent and incongruent presentations. Each real-world object is therefore presented once at each visual size per repetition, allowing the influence of real-world size to be examined independently of the visual-size judgment.
+
+### Stimulus selection
+Experiment 2 uses the same real-world object categories as Experiment 1a, drawing on the matched object pairs stored in `matched_pairs_1a.csv`. The stimulus selection procedure is implemented in `config2.py`:
+
+- **Sample selection**: Six images are selected from `Images/Big` and six from `Images/Small` for the rectangle practice blocks.
+-  **Main stimulus selection**: The 36 real-world big objects and 36 real-world small objects from `matched_pairs_1a.csv` are loaded for the main experimental block.
+- **Visual-size manipulation**: For each image, the script calculates its bounding-box diagonal: `diagonal = sqrt(width² + height²)`. The image is then scaled so that its diagonal corresponds to the target visual size:
+  - big: 60% of screen height
+  - small: 35% of screen height.
+- **Rectangle construction**: For the first two blocks, black rectangles are generated using the dimensions of the selected object images. This preserves their aspect ratios while removing their semantic content.
+- **Congruency assignment**: Each trial is classified according to the relationship between the real-world size of the object and its displayed visual size:
+  - Congruent if both sizes match.
+  - Incongruent if the sizes differ.
+
+### Data columns
+
+| Column | Meaning |
+|---|---|
+| `subject_id` | Participant code (added by expyriment) |
+| `trial` | Trial number within the block |
+| `block` | Experimental block: `alternative_trials`, `shuffled_trials` or `object_trials` |
+| `visual_size` | Displayed visual size: `big` or `small` |
+| `real_world_size` | Actual size category of the object: `big` or `small` |
+| `congruency` | `congruent` or `incongruent` |
+| `response` | Participant's response (left or right) |
+| `correct` | Whether the response was correct |
+| `rt_ms` | Reaction time from stimulus onset (ms) |
+
+### Adaptations relative to the paper
+
+- **Single-item paradigm**: Unlike Experiments 1a and 1b, Experiment 2 presents one object at a time rather than two objects simultaneously. Participants must classify its visual size without making a direct comparison between two objects.
+
+- **Practice blocks**: Two preliminary blocks using black rectangles are included to familiarize participants with the task before introducing meaningful object images.
+
+- **Removal of semantic information during practice**: Black rectangles preserve the aspect ratios of the selected objects while removing their recognizable visual content. This allows participants to practise visual-size discrimination without relying on object identity.
+
+- **Stimulus selection**: The main experimental block reuses the 36 matched pairs selected for Experiment 1a, ensuring consistency in the object categories across experiments.
+
+- **Visual size**: Both real object images and practice rectangles are scaled according to their bounding-box diagonal, with target sizes corresponding to 35% and 60% of screen height.
+
+- **Task instructions**: Participants judge whether each individual stimulus is visually big or small on the screen, rather than judging its real-world size.
+
+- **Keyboard counterbalancing**: The mapping between the C and M keys and the big/small responses is reversed depending on participant code.
+
+- **Randomization**: The second practice block and the main experimental block are randomized using Python's randomization functions.
+
+---
 
 ## Sources
 
