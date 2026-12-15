@@ -42,6 +42,88 @@ The image folders `Images/Big` and `Images/Small` must be present (see [Sources]
 | `data/` | Data files written by expyriment, one per participant |
 
 ---
+## Experiment 1a
+
+### Running the experiment
+
+```bash
+python experiment_1a.py
+```
+
+- Enter the **participant code** (a number) when prompted. The participant code determines the order of the two tasks:
+  - Even codes: *bigger* task first, followed by *smaller*.
+  - Odd codes: *smaller* task first, followed by *bigger*.
+- Keys: **C** = left object, **M** = right object, **SPACE** to continue between instructions and blocks.
+- The experiment consists of four blocks, with 144 trials per block (576 trials in total).
+- Data are saved in `data/` as one `.xpd` file per participant. An `.xpd` file is a CSV file whose header lines start with `#`.
+
+### Design
+
+- **Question:** Does the real-world size of familiar objects automatically influence visual size judgments, even when this information is irrelevant to the task?
+- **Task:** Participants see two familiar objects side by side and must decide which object is visually bigger or smaller on the screen. They are instructed to respond as quickly and accurately as possible.
+- **Main comparison:** reaction times on **congruent** trials (the real-world big object is shown big) vs. **incongruent** trials (the real-world big object is shown small).
+  - Congruent: The object that is physically bigger in the real world is also displayed bigger on the screen.
+  - Incongruent: The object that is physically bigger in the real world is displayed smaller on the screen.
+
+If real-world size is automatically activated during visual size judgments, incongruent trials should produce slower responses than congruent trials.
+- Visual size manipulation: object size is determined by the diagonal of its bounding box, rather than pixel area. The diagonal is scaled relative to the height of the participant's screen:
+  - visually small: 35% of screen height;
+  - Visually big: 60% of screen height.
+- **Trial:** fixation cross (700 ms) → two objects until response → 900 ms after a correct response, or error feedback + 5 s after an error.
+- **Trials and blocks:** 36 pairs x 2 congruency x 2 side x 2 task x 2 pairing sets = **576 trials** (288 congruent / 288 incongruent) (160 congruent / 160 incongruent). Each block contains 36 object pairs × 2 congruency conditions × 2 positions = 144 trials.
+  1. Matched pairs – first task
+  2. Matched pairs – second task
+  3. Pseudo pairs – first task
+  4. Pseudo pairs – second task
+
+  The order of the bigger and smaller tasks is counterbalanced across participants using their participant code. Congruent and incongruent trials, as well as the position of the real-world bigger object, are randomized within each block.
+- **Pairing conditions**:
+  - Matched pairs: 36 fixed pairs consisting of one real-world big object and one real-world small object. Objects are matched according to their aspect ratios to minimize differences in shape within a pair.
+  - Pseudo pairs: The same 72 objects are re-paired for each participant. These pairs are generated pseudo-randomly, ensuring that no pair is identical to one in the matched condition. Mixed-shape pairs are balanced so that tall-big/wide-small and wide-big/tall-small combinations occur equally often.
+
+This second pairing condition helps ensure that the observed effect is not simply explained by the particular combination of shapes in the original matched pairs.
+
+### Stimulus selection
+The original stimulus set used in Konkle and Oliva (2012) was not publicly available in its entirety. We therefore selected our own stimuli from the publicly available Big and Small Objects image set.
+
+Stimulus selection was performed using `select_pairs_1a.py`:
+- **Image collection**: All `.jpg` images from `Images/Big` and `Images/Small` are collected.
+- **Aspect-ratio calculation**: For each image, the script uses Pygame to retrieve its width and height and calculates its aspect ratio: `aspect ratio = image width / image height`
+- **Pair matching**: Big and small objects are matched according to their aspect ratios, with a maximum permitted difference of 0.2 within a pair.
+- **Shape balancing**: The final stimulus set contains 18 pairs of relatively wide objects and 18 pairs of relatively tall objects.
+- **Output**: The resulting 36 matched pairs are saved in `matched_pairs_1a.csv`, which is loaded by `experiment_1a.py` when the experiment starts.
+
+The pseudo-pairing procedure is implemented separately in `create_pseudo_pairs()` in `experiment_1a.py`. It uses the same objects as the matched condition while balancing the combinations of tall and wide objects.
+
+### Data columns
+
+| Column | Meaning |
+|---|---|
+| `subject_id` | Participant code (added by expyriment) |
+| `half` | `matched` (first pairing set) or `pseudo` (second pairing set) |
+| `task` | `bigger` or `smaller` |
+| `trial` | Trial number within the block |
+| `pair_id`, `pair_type` | Pair identifier; shape type of the pair (tall / wide / mixed) |
+| `big_object`, `small_object` | filenames of the real-world big and small objects |
+| `big_ratio` | Aspect ratio of the real-world big object |
+| `small_ratio` | Aspect ratio of the real-world small object |
+| `big_object_side` | Screen position of the real-world big object |
+| `target_side` | target_side	Screen position of the correct response |
+| `congruency` | `congruent` or `incongruent` |
+| `response`, `key` | Participant's response (left or right) / Key pressed |
+| `correct` | Whether the response was correct |
+| `rt_ms` | Reaction time from stimulus onset (ms) |
+
+### Adaptations relative to the paper
+
+- **Stimulus selection**: we selected our own object pairs from the publicly available Big and Small Objects image set rather than using the complete original stimulus set.
+- **Shape matching**: Objects were matched according to their aspect ratios, with a tolerance of 0.2. The pseudo-pairing condition further balances shape combinations to reduce potential shape-related confounds.
+- **Visual size**: Unlike Experiment 1b, visual size is defined using the diagonal of the image's bounding box rather than the object's pixel area.
+Screen dimensions: The experiment uses a 1200 × 600 px canvas configuration, with the objects positioned at -450 and +450 px horizontally. Their actual visual size is calculated dynamically from the detected screen height.
+- **Task counterbalancing**: Task order is determined by participant code, ensuring that both task orders are represented across participants.
+- **Reproducibility**: The random generator is seeded using the participant code. Consequently, the same participant code produces the same pseudo-pairing and trial randomization, allowing experimental runs to be reproduced.
+
+---
 
 ## Experiment 1b
 
